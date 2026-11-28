@@ -1,0 +1,27 @@
+{% extends "admin/change_list.html" %}
+
+{% block search %}
+{{ block.super }}
+<div class="col-12 mb-3">
+  <form method="get" action="{{ word_mes.url }}" class="card card-body py-3">
+    <div class="form-row align-items-end">
+      <div class="col-6 col-md-3 mb-2">
+        <label for="w-mes" class="mb-1">Mes</label>
+        <select name="mes" id="w-mes" class="form-control">
+          {% for num, nombre in word_mes.meses %}<option value="{{ num }}"{% if num == word_mes.mes %} selected{% endif %}>{{ nombre|capfirst }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2 mb-2">
+        <label for="w-anio" class="mb-1">Año</label>
+        <select name="anio" id="w-anio" class="form-control">
+          {% for a in word_mes.anios %}<option value="{{ a }}"{% if a == word_mes.anio %} selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-4 mb-2">
+        <button type="submit" class="btn btn-success">Exportar mes a Word</button>
+      </div>
+    </div>
+    <small class="text-muted">Una página por semana (lunes a domingo) que toque el mes elegido.</small>
+  </form>
+</div>
+{% endblock %}
