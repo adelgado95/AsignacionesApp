@@ -20,5 +20,6 @@ urlpatterns = [
     path('asignations/print/<int:asignation_id>/', s89_pdf_view, name='asignation_print'),
     path('asignations/print-grid/<int:year>/<int:month>/', s89_pdf_grid_view, name='asignation_print_grid'),
     path('asignations/pdf/', asignation_pdf_by_month, name='asignation_pdf_by_month'),
+    path('monthly/importar-csv/', views.asignation_import_csv, name='asignation_import_csv'),
     path('asignation-matrix/', views.asignation_matrix_by_day, name='asignation_matrix_by_day'),
 ]

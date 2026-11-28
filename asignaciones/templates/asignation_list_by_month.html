@@ -34,6 +34,20 @@
 
   </form>
 
+  {% if messages %}
+    <ul class="messagelist">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <!-- Importar CSV -->
+  <form method="post" action="{% url 'asignation_import_csv' %}" enctype="multipart/form-data" style="margin:10px 0;">
+    {% csrf_token %}
+    <input type="hidden" name="month" value="{{ selected_month }}">
+    <input type="hidden" name="year" value="{{ selected_year }}">
+    <label for="csv_file">Importar CSV (Fecha, Intervención núm., Nombre, Ayudante, Se presentará en):</label>
+    <input type="file" name="csv_file" id="csv_file" accept=".csv,text/csv" required>
+    <button type="submit">Cargar y revisar</button>
+  </form>
+
     <!-- Asignation List -->
     <h3>Lista de Asignados</h3>
     {% if asignations %}

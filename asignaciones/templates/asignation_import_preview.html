@@ -1,0 +1,77 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div class="module">
+  <h2>Importar asignaciones desde CSV — revisar</h2>
+  {% for e in errores %}<p class="errornote">{{ e }}</p>{% endfor %}
+  <p>Revise cada fila antes de guardar. «Crear» agrega la persona nueva con el género indicado. Las filas que ya existen
+     (misma fecha, número y sala) vienen desmarcadas.</p>
+
+  <form method="post" action="{% url 'asignation_import_csv' %}">
+    {% csrf_token %}
+    <input type="hidden" name="confirmar" value="1">
+    <input type="hidden" name="total" value="{{ filas|length }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <input type="hidden" name="year" value="{{ year }}">
+    <table>
+      <thead><tr>
+        <th>Importar</th><th>Fecha</th><th>Núm.</th><th>Sala</th><th>Tipo</th>
+        <th>Asignado (CSV → BD)</th><th>Ayudante (CSV → BD)</th><th>Estado</th>
+      </tr></thead>
+      <tbody>
+      {% for f in filas %}
+        <tr>
+          <td><input type="checkbox" name="incluir_{{ forloop.counter0 }}" {% if not f.existente %}checked{% endif %}></td>
+          <td>{{ f.fecha|date:"d/m/Y" }}<input type="hidden" name="fecha_{{ forloop.counter0 }}" value="{{ f.fecha|date:'Y-m-d' }}"></td>
+          <td>{{ f.numero }}<input type="hidden" name="numero_{{ forloop.counter0 }}" value="{{ f.numero }}"></td>
+          <td>{{ f.sala }}<input type="hidden" name="sala_{{ forloop.counter0 }}" value="{{ f.sala }}"></td>
+          <td>
+            <select name="tipo_{{ forloop.counter0 }}">
+              {% if not f.tipo %}<option value="">— elegir —</option>{% endif %}
+              {% for t in tipos %}<option value="{{ t.id }}" {% if f.tipo and t.id == f.tipo.id %}selected{% endif %}>{{ t.type_name }}</option>{% endfor %}
+            </select>
+          </td>
+          <td>
+            <input type="hidden" name="nombre_{{ forloop.counter0 }}" value="{{ f.nombre }}">
+            <strong>{{ f.nombre }}</strong>
+            {% if f.persona_match == 'aprox' %}<em>(aproximado)</em>{% endif %}<br>
+            <select name="persona_{{ forloop.counter0 }}">
+              <option value="new" {% if not f.persona %}selected{% endif %}>— crear «{{ f.nombre }}» —</option>
+              {% for p in personas %}<option value="{{ p.id }}" {% if f.persona and p.id == f.persona.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+            </select>
+            <select name="gp_{{ forloop.counter0 }}" title="Género si se crea">
+              <option value="M" {% if f.genero_persona == 'M' %}selected{% endif %}>M</option>
+              <option value="F" {% if f.genero_persona == 'F' %}selected{% endif %}>F</option>
+            </select>
+          </td>
+          <td>
+            {% if f.ayudante %}
+              <input type="hidden" name="ayunombre_{{ forloop.counter0 }}" value="{{ f.ayudante }}">
+              <strong>{{ f.ayudante }}</strong>
+              {% if f.ayu_match == 'aprox' %}<em>(aproximado)</em>{% endif %}<br>
+              <select name="ayudante_{{ forloop.counter0 }}">
+                <option value="new" {% if not f.ayu %}selected{% endif %}>— crear «{{ f.ayudante }}» —</option>
+                {% for p in personas %}<option value="{{ p.id }}" {% if f.ayu and p.id == f.ayu.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+              </select>
+              <select name="ga_{{ forloop.counter0 }}" title="Género si se crea">
+                <option value="F" {% if f.genero_ayu == 'F' %}selected{% endif %}>F</option>
+                <option value="M" {% if f.genero_ayu == 'M' %}selected{% endif %}>M</option>
+              </select>
+            {% else %}-{% endif %}
+          </td>
+          <td>
+            {% if f.existente %}
+              {% if f.mismo %}Ya existe{% else %}Conflicto: ya está {{ f.existente.person }}{% endif %}
+            {% else %}Nueva{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p style="margin-top:15px;">
+      <button type="submit" class="button default">Importar seleccionadas</button>
+      <a href="{% url 'asignation_list_by_month' %}?month={{ month }}&year={{ year }}" class="button">Cancelar</a>
+    </p>
+  </form>
+</div>
+{% endblock %}

@@ -318,3 +318,81 @@ def asignation_matrix_by_day(request):
         'matrix': matrix,
     }
     return render(request, 'asignation_matrix_by_day.html', context)
+
+
+# ---------------------------------------------------------------------------
+# Importar asignaciones desde CSV (vista previa -> confirmar)
+# ---------------------------------------------------------------------------
+from django.contrib import messages
+from django.db import transaction
+from django.contrib.admin.views.decorators import staff_member_required
+from django.views.decorators.http import require_POST
+from .models import AsignationType
+from . import csv_import
+
+
+def _persona_desde_post(request, valor, nombre, genero, creadas):
+    """valor: id de persona, 'new' (crear con `nombre`) o ''. Reutiliza personas creadas en esta importación."""
+    if not valor:
+        return None
+    if valor == 'new':
+        clave = csv_import.normalizar(nombre)
+        if clave not in creadas:
+            creadas[clave] = Person.objects.create(
+                name=' '.join(nombre.split()).title(), gender='F' if genero == 'F' else 'M')
+        return creadas[clave]
+    return Person.objects.get(pk=int(valor))
+
+
+@staff_member_required
+@require_POST
+def asignation_import_csv(request):
+    month, year = request.POST.get('month'), request.POST.get('year')
+
+    # Paso 2: confirmar
+    if request.POST.get('confirmar'):
+        total = int(request.POST.get('total', 0))
+        creadas, nuevas, omitidas = {}, 0, 0
+        try:
+            with transaction.atomic():
+                for i in range(total):
+                    if not request.POST.get(f'incluir_{i}'):
+                        omitidas += 1
+                        continue
+                    nombre = request.POST.get(f'nombre_{i}', '')
+                    persona = _persona_desde_post(request, request.POST.get(f'persona_{i}'), nombre,
+                                                  request.POST.get(f'gp_{i}'), creadas)
+                    ayudante = _persona_desde_post(request, request.POST.get(f'ayudante_{i}'),
+                                                   request.POST.get(f'ayunombre_{i}', ''),
+                                                   request.POST.get(f'ga_{i}'), creadas)
+                    tipo = AsignationType.objects.filter(pk=request.POST.get(f'tipo_{i}')).first()
+                    fecha = csv_import._parse_fecha(request.POST.get(f'fecha_{i}'))
+                    if not (persona and tipo and fecha):
+                        raise ValueError(f'Fila {i + 1}: falta persona, tipo o fecha.')
+                    Asignation.objects.create(
+                        person=persona, helper=ayudante, asignation_type=tipo,
+                        asignation_number=int(request.POST[f'numero_{i}']), asignation_date=fecha,
+                        room=int(request.POST[f'sala_{i}']), attended=None)
+                    nuevas += 1
+        except (ValueError, KeyError, Person.DoesNotExist) as e:
+            messages.error(request, f'No se importó nada: {e}')
+            return redirect('asignation_list_by_month')
+        messages.success(request, f'Importadas {nuevas} asignaciones ({omitidas} omitidas, '
+                                  f'{len(creadas)} personas nuevas).')
+        url = redirect('asignation_list_by_month').url
+        return redirect(f'{url}?month={month}&year={year}' if month and year else url)
+
+    # Paso 1: subir y previsualizar
+    archivo = request.FILES.get('csv_file')
+    if not archivo:
+        messages.error(request, 'Seleccione un archivo CSV.')
+        return redirect('asignation_list_by_month')
+    filas, errores = csv_import.parse_csv(csv_import.leer_texto(archivo))
+    if not filas:
+        messages.error(request, 'El CSV no tiene filas válidas. ' + ' '.join(errores[:5]))
+        return redirect('asignation_list_by_month')
+    filas, tipos, personas = csv_import.preparar_filas(filas)
+    return render(request, 'asignation_import_preview.html', {
+        'filas': filas, 'errores': errores, 'tipos': tipos, 'personas': personas,
+        'month': month, 'year': year,
+    })
