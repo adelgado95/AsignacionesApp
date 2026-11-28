@@ -3,49 +3,28 @@ from django.dispatch import receiver
 from django.utils.timezone import now
 from .models import Asignation, Person
 
-@receiver(post_save, sender=Asignation)
-def update_days_from_last_asignation(sender, instance, **kwargs):
-    """ Update the person's days_from_last_asignation field after asignation is saved. """
-    person = instance.person
-    today = now().date()
-    last_asignation = Asignation.objects.filter(person=person).order_by('-asignation_date').first()
+def _dias_desde(queryset):
+    ultima = queryset.order_by('-asignation_date').first()
+    if ultima and ultima.asignation_date:
+        return (now().date() - ultima.asignation_date).days
+    return 999  # sin asignaciones
 
-    if last_asignation and last_asignation.asignation_date:
-        person.days_from_last_asignation = (today - last_asignation.asignation_date).days
-    else:
-        person.days_from_last_asignation = 999  # Default value when no asignation exists
 
-    person.save()
-
-@receiver(post_delete, sender=Asignation)
-def update_days_from_last_asignation(sender, instance, **kwargs):
-    """ Update the person's days_from_last_asignation field after asignation is saved. """
-    person = instance.person
-    today = now().date()
-    last_asignation = Asignation.objects.filter(person=person).order_by('-asignation_date').first()
-
-    if last_asignation and last_asignation.asignation_date:
-        person.days_from_last_asignation = (today - last_asignation.asignation_date).days
-    else:
-        person.days_from_last_asignation = 999  # Default value when no asignation exists
-
-    person.save()
+def _actualizar_dias(person):
+    """days_from_last_asignation: última vez como asignado. days_from_last_helper: última vez como ayudante."""
+    if person is None or not Person.objects.filter(pk=person.pk).exists():
+        return  # sin ayudante, o persona borrada en cascada
+    person.days_from_last_asignation = _dias_desde(Asignation.objects.filter(person=person))
+    person.days_from_last_helper = _dias_desde(Asignation.objects.filter(helper=person))
+    person.save(update_fields=['days_from_last_asignation', 'days_from_last_helper'])
 
 
 @receiver([post_save, post_delete], sender=Asignation)
-def update_days_from_last_helper(sender, instance, **kwargs):
-    person = instance.helper  # Replace `helper` with the related name to Person, if different
-    #Excluding assingation without helper
-    if person:
-        today = now().date()
-        last_asignation = Asignation.objects.filter(person=person).order_by('-asignation_date').first()
+def update_days_from_last_asignation(sender, instance, **kwargs):
+    """Recalcula ambos contadores del asignado y del ayudante de la asignación."""
+    _actualizar_dias(instance.person)
+    _actualizar_dias(instance.helper)
 
-        if last_asignation and last_asignation.asignation_date:
-            person.days_from_last_asignation = (today - last_asignation.asignation_date).days
-        else:
-            person.days_from_last_asignation = 999  # Default value when no asignation exists
-
-        person.save()
 
 
 # --- "Último cambio": cualquier alta/edición/baja de lo que muestra la app actualiza el archivo de timestamp ---
