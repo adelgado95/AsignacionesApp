@@ -1,0 +1,306 @@
+{
+  "fuente": "programa de VyMC (convertido con vymc_programa_a_json.py)",
+  "alias": {},
+  "semanas": [
+    {
+      "fecha_inicio": "2026-11-30",
+      "lectura_semanal": "EZEQUIEL 1, 2",
+      "partes": [
+        {
+          "numero": 1,
+          "seccion": "tesoros",
+          "titulo": "Avancemos al ritmo del carro celestial de Jehová",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Guillermo Martínez"
+        },
+        {
+          "numero": 2,
+          "seccion": "tesoros",
+          "titulo": "Busquemos perlas escondidas.",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Jean Carlos Bonilla"
+        },
+        {
+          "numero": 3,
+          "seccion": "tesoros",
+          "titulo": "Lectura de la Biblia",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 4,
+          "seccion": "maestros",
+          "titulo": "Empecemos conversaciones. De casa en casa. Ofrece un curso de la Biblia (lmd lección 3 punto 3)",
+          "minutos": 3,
+          "asignada": true
+        },
+        {
+          "numero": 5,
+          "seccion": "maestros",
+          "titulo": "Hagamos discípulos. Anima a un estudiante de la Biblia que está afrontando oposición de la familia (lmd lección 11 punto 5)",
+          "minutos": 5,
+          "asignada": true
+        },
+        {
+          "numero": 6,
+          "seccion": "maestros",
+          "titulo": "Discurso. lmd apéndice A punto 22. Título: El Reino de Dios reemplazará a todos los gobiernos humanos (th lección 6)",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 7,
+          "seccion": "vida",
+          "titulo": "Necesidades de la congregación",
+          "minutos": 15,
+          "asignada": false,
+          "persona": "Bismarck Vanegas"
+        }
+      ],
+      "presidente": "Arnulfo Delgado",
+      "conductor_estudio": "Juan Carlos Bonilla"
+    },
+    {
+      "fecha_inicio": "2026-12-07",
+      "lectura_semanal": "EZEQUIEL 3, 4",
+      "partes": [
+        {
+          "numero": 1,
+          "seccion": "tesoros",
+          "titulo": "Tenemos motivos para predicar sin miedo",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Carlos Delgado"
+        },
+        {
+          "numero": 2,
+          "seccion": "tesoros",
+          "titulo": "Busquemos perlas escondidas.",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Arnulfo Delgado"
+        },
+        {
+          "numero": 3,
+          "seccion": "tesoros",
+          "titulo": "Lectura de la Biblia",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 4,
+          "seccion": "maestros",
+          "titulo": "Empecemos conversaciones. De casa en casa. Enseña una verdad bíblica (lmd lección 1 punto 5)",
+          "minutos": 3,
+          "asignada": true
+        },
+        {
+          "numero": 5,
+          "seccion": "maestros",
+          "titulo": "Empecemos conversaciones. Predicación pública. La persona ha oído que los testigos de Jehová son una secta (lmd lección 4 punto 4)",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 6,
+          "seccion": "maestros",
+          "titulo": "Hagamos discípulos. Habla con tu estudiante sobre la limpieza o la higiene personal (lmd lección 12 punto 4)",
+          "minutos": 5,
+          "asignada": true
+        },
+        {
+          "numero": 7,
+          "seccion": "vida",
+          "titulo": "Necesidades de la congregación",
+          "minutos": 15,
+          "asignada": false,
+          "persona": "Francisco Mayorga"
+        }
+      ],
+      "presidente": "Juan Carlos Bonilla",
+      "conductor_estudio": "Guillermo Martínez"
+    },
+    {
+      "fecha_inicio": "2026-12-14",
+      "lectura_semanal": "EZEQUIEL 5, 6",
+      "partes": [
+        {
+          "numero": 1,
+          "seccion": "tesoros",
+          "titulo": "Los que adoran ídolos le causan mucho dolor a Jehová",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Bismarck Vanegas"
+        },
+        {
+          "numero": 2,
+          "seccion": "tesoros",
+          "titulo": "Busquemos perlas escondidas.",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Francisco Mayorga"
+        },
+        {
+          "numero": 3,
+          "seccion": "tesoros",
+          "titulo": "Lectura de la Biblia",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 4,
+          "seccion": "maestros",
+          "titulo": "Empecemos conversaciones. Predicación pública. La persona quiere discutir (lmd lección 4 punto 5)",
+          "minutos": 3,
+          "asignada": true
+        },
+        {
+          "numero": 5,
+          "seccion": "maestros",
+          "titulo": "Hagamos revisitas. De casa en casa. Ofrécele a la persona una revista sobre el tema de la visita anterior (lmd lección 9 punto 4)",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 6,
+          "seccion": "maestros",
+          "titulo": "¿Qué dirías? Análisis con el auditorio. De casa en casa. Repasa brevemente Una obra de amor lección 1 punto 4b. ¿Qué podrías decir según la imagen? ¿Qué texto mostrarías?",
+          "minutos": 5,
+          "asignada": true
+        },
+        {
+          "numero": 7,
+          "seccion": "vida",
+          "titulo": "¿Por qué no participamos en ceremonias nacionalistas?",
+          "minutos": 15,
+          "asignada": false,
+          "persona": "Guillermo Martínez"
+        }
+      ],
+      "presidente": "Carlos Delgado",
+      "conductor_estudio": "Arnulfo Delgado"
+    },
+    {
+      "fecha_inicio": "2026-12-21",
+      "lectura_semanal": "EZEQUIEL 7, 8",
+      "partes": [
+        {
+          "numero": 1,
+          "seccion": "tesoros",
+          "titulo": "El día de Jehová no llegará tarde",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Juan Carlos Bonilla"
+        },
+        {
+          "numero": 2,
+          "seccion": "tesoros",
+          "titulo": "Busquemos perlas escondidas.",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Carlos Delgado"
+        },
+        {
+          "numero": 3,
+          "seccion": "tesoros",
+          "titulo": "Lectura de la Biblia",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 4,
+          "seccion": "maestros",
+          "titulo": "Empecemos conversaciones. De casa en casa (lmd lección 1 punto 4)",
+          "minutos": 3,
+          "asignada": true
+        },
+        {
+          "numero": 5,
+          "seccion": "maestros",
+          "titulo": "Hagamos revisitas. De casa en casa. Vuelves a visitar a una persona, pero no está en casa; hablas con otro miembro de la familia (lmd lección 9 punto 3)",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 6,
+          "seccion": "maestros",
+          "titulo": "Hagamos discípulos. Ayuda a tu estudiante a prepararse para predicarle a un familiar (lmd lección 12 punto 3)",
+          "minutos": 5,
+          "asignada": true
+        },
+        {
+          "numero": 7,
+          "seccion": "vida",
+          "titulo": "Imagina cómo acabará la historia",
+          "minutos": 15,
+          "asignada": false,
+          "persona": "Arnulfo Delgado"
+        }
+      ],
+      "presidente": "Bismarck Vanegas",
+      "conductor_estudio": "Francisco Mayorga"
+    },
+    {
+      "fecha_inicio": "2026-12-28",
+      "lectura_semanal": "EZEQUIEL 9, 10",
+      "partes": [
+        {
+          "numero": 1,
+          "seccion": "tesoros",
+          "titulo": "Ayudemos a otros a sobrevivir al Armagedón",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Jean Carlos Bonilla"
+        },
+        {
+          "numero": 2,
+          "seccion": "tesoros",
+          "titulo": "Busquemos perlas escondidas.",
+          "minutos": 10,
+          "asignada": false,
+          "persona": "Bismarck Vanegas"
+        },
+        {
+          "numero": 3,
+          "seccion": "tesoros",
+          "titulo": "Lectura de la Biblia",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 4,
+          "seccion": "maestros",
+          "titulo": "Empecemos conversaciones. De casa en casa. Presenta y analiza un video del kit de enseñanza, pero no lo pongas (lmd lección 3 punto 5)",
+          "minutos": 3,
+          "asignada": true
+        },
+        {
+          "numero": 5,
+          "seccion": "maestros",
+          "titulo": "Hagamos revisitas. De casa en casa. La persona tiene una pregunta; para responderle, presenta y analiza un video, pero no lo pongas (lmd lección 9 punto 5)",
+          "minutos": 4,
+          "asignada": true
+        },
+        {
+          "numero": 6,
+          "seccion": "maestros",
+          "titulo": "Expliquemos nuestras creencias. Escenificación. Ayuda a un familiar a entender por qué crees en la creación con un video de la serie “¿Lo diseñó alguien?”, sin ponerlo (th lección 2)",
+          "minutos": 5,
+          "asignada": true
+        },
+        {
+          "numero": 7,
+          "seccion": "vida",
+          "titulo": "“Te salvarás a ti mismo y también a los que te escuchan”",
+          "minutos": 15,
+          "asignada": false,
+          "persona": "Carlos Delgado"
+        }
+      ],
+      "presidente": "Guillermo Martínez",
+      "conductor_estudio": "Arnulfo Delgado"
+    }
+  ]
+}
