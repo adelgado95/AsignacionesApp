@@ -194,7 +194,7 @@ REST_FRAMEWORK = {
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=90),  # ~3 meses: la app móvil pide la contraseña cada vez que vence
 }
 
 # Name printed on the PDF sheets.
