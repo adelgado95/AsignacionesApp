@@ -119,3 +119,6 @@ data/
 # Timestamp of the last data change (polled by the app)
 last_change.txt
 last_change.txt.tmp
+
+# Datos con nombres de personas (programa de VyMC): no se suben
+deploy/datos/
