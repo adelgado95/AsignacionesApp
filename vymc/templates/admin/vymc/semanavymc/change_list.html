@@ -19,9 +19,10 @@
       </div>
       <div class="col-12 col-md-4 mb-2">
         <button type="submit" class="btn btn-success">Exportar mes a Word</button>
+        <button type="submit" class="btn btn-outline-success" formaction="{{ word_mes.url_csv }}">Exportar mes a CSV (Excel)</button>
       </div>
     </div>
-    <small class="text-muted">Una página por semana (lunes a domingo) que toque el mes elegido.</small>
+    <small class="text-muted">Word: una página por semana (lunes a domingo) que toque el mes. CSV: una fila por elemento del programa, para Excel.</small>
   </form>
 </div>
 {% endblock %}

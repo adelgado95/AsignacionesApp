@@ -6,6 +6,7 @@ from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 
+from .csv_export import generar_csv
 from .docx_export import generar_docx
 from .models import MESES, ParteVyMC, SemanaVyMC
 
@@ -46,10 +47,10 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
     list_display = ('semana', 'lectura_semanal', 'presidente', 'consejero')
     date_hierarchy = 'fecha_inicio'
     inlines = [ParteInline]
-    readonly_fields = ('resetear_estudio', 'descargar_word')
-    actions = ['exportar_word']
+    readonly_fields = ('resetear_estudio', 'descargar_word', 'descargar_csv')
+    actions = ['exportar_word', 'exportar_csv']
     fieldsets = (
-        (None, {'fields': ('fecha_inicio', 'lectura_semanal', 'presidente', 'consejero', 'descargar_word')}),
+        (None, {'fields': ('fecha_inicio', 'lectura_semanal', 'presidente', 'consejero', 'descargar_word', 'descargar_csv')}),
         ('Canciones', {'fields': ('cancion_inicial', 'cancion_intermedia', 'cancion_final')}),
         ('Estudio bíblico de la congregación', {'fields': ('conductor_estudio', 'tiempo_estudio', 'resetear_estudio')}),
     )
@@ -79,6 +80,21 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
         resp['Content-Disposition'] = f'attachment; filename="{nombre}.docx"'
         return resp
 
+    @staticmethod
+    def _respuesta_csv(semanas, nombre=None):
+        semanas = sorted(semanas, key=lambda x: x.fecha_inicio)
+        if nombre is None:
+            nombre = f'programa_VyMC_{semanas[0].fecha_inicio:%Y-%m-%d}'
+            if len(semanas) > 1:
+                nombre += f'_a_{semanas[-1].fecha_inicio:%Y-%m-%d}'
+        resp = HttpResponse(generar_csv(semanas), content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="{nombre}.csv"'
+        return resp
+
+    @admin.action(description='Exportar semanas seleccionadas a CSV (Excel)')
+    def exportar_csv(self, request, queryset):
+        return self._respuesta_csv(list(queryset))
+
     @admin.action(description='Exportar semanas seleccionadas a Word')
     def exportar_word(self, request, queryset):
         return self._respuesta_word(list(queryset))
@@ -87,6 +103,8 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
         return [
             path('exportar-mes/', self.admin_site.admin_view(self.word_mes_view), name='vymc_semanavymc_word_mes'),
             path('<int:pk>/word/', self.admin_site.admin_view(self.word_view), name='vymc_semanavymc_word'),
+            path('exportar-mes-csv/', self.admin_site.admin_view(self.csv_mes_view), name='vymc_semanavymc_csv_mes'),
+            path('<int:pk>/csv/', self.admin_site.admin_view(self.csv_view), name='vymc_semanavymc_csv'),
         ] + super().get_urls()
 
     def changelist_view(self, request, extra_context=None):
@@ -95,6 +113,7 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
             **(extra_context or {}),
             'word_mes': {
                 'url': reverse('admin:vymc_semanavymc_word_mes'),
+                'url_csv': reverse('admin:vymc_semanavymc_csv_mes'),
                 'meses': list(enumerate(MESES, start=1)),
                 'anios': range(hoy.year - 1, hoy.year + 3),
                 'mes': hoy.month, 'anio': hoy.year,
@@ -102,21 +121,38 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
         }
         return super().changelist_view(request, extra_context)
 
-    def word_mes_view(self, request):
-        """Un Word con una página por semana que toca el mes (lunes–domingo), como /api/vymc/."""
+    def _semanas_del_mes(self, request):
+        """Semanas (lunes–domingo) que tocan el mes elegido, como /api/vymc/. None si no hay (ya avisó al usuario)."""
         try:
             mes, anio = int(request.GET['mes']), int(request.GET['anio'])
             primero = date(anio, mes, 1)
         except (KeyError, ValueError):
             messages.error(request, 'Elige un mes y un año válidos.')
-            return redirect('admin:vymc_semanavymc_changelist')
+            return None
         ultimo = (primero.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
         semanas = list(SemanaVyMC.objects.filter(
             fecha_inicio__lte=ultimo, fecha_inicio__gte=primero - timedelta(days=6)))
         if not semanas:
             messages.warning(request, f'No hay semanas de VyMC cargadas para {MESES[mes - 1]} de {anio}.')
+            return None
+        return semanas, f'programa_VyMC_{anio}-{mes:02d}'
+
+    def word_mes_view(self, request):
+        """Un Word con una página por semana que toca el mes."""
+        r = self._semanas_del_mes(request)
+        if r is None:
             return redirect('admin:vymc_semanavymc_changelist')
-        return self._respuesta_word(semanas, nombre=f'programa_VyMC_{anio}-{mes:02d}')
+        return self._respuesta_word(r[0], nombre=r[1])
+
+    def csv_mes_view(self, request):
+        """Un CSV (Excel) con las semanas que tocan el mes."""
+        r = self._semanas_del_mes(request)
+        if r is None:
+            return redirect('admin:vymc_semanavymc_changelist')
+        return self._respuesta_csv(r[0], nombre=r[1])
+
+    def csv_view(self, request, pk):
+        return self._respuesta_csv([self.get_object(request, str(pk))])
 
     def word_view(self, request, pk):
         return self._respuesta_word([self.get_object(request, str(pk))])
@@ -127,6 +163,13 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
             return '-'
         return format_html('<a class="button" href="{}">Descargar Word</a>',
                            reverse('admin:vymc_semanavymc_word', args=[obj.pk]))
+
+    @admin.display(description='CSV (Excel)')
+    def descargar_csv(self, obj):
+        if obj is None or obj.pk is None:
+            return '-'
+        return format_html('<a class="button" href="{}">Descargar CSV</a>',
+                           reverse('admin:vymc_semanavymc_csv', args=[obj.pk]))
 
     def get_inline_instances(self, request, obj=None):
         # Las partes se editan después de crear la semana, ya con la estructura base.
