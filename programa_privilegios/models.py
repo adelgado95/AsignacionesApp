@@ -5,7 +5,11 @@ from django.utils.deconstruct import deconstructible
 from asignaciones.models import Person
 
 THURSDAY, SATURDAY = 3, 5
-MEETING_WEEKDAYS = (THURSDAY, SATURDAY)
+# Reunión de entre semana (la de VyMC): cualquier día de lunes a viernes (jueves por defecto; p. ej. martes en una semana festiva).
+# El sábado es la reunión del fin de semana (sin VyMC). El domingo no se admite.
+MIDWEEK_WEEKDAYS = (0, 1, 2, 3, 4)
+MEETING_WEEKDAYS = MIDWEEK_WEEKDAYS + (SATURDAY,)
+DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 # Cada privilegio -> permiso que debe tener la persona (ver Person.permisos).
 PRIVILEGE_PERMISSION = {
@@ -18,7 +22,7 @@ PRIVILEGE_PERMISSION = {
     'plataforma': 'acomodador',
     'audio': 'audio',
     'presidente': 'presidente',
-    # Jueves lee el estudio de la congregación (Lectura Libro); sábado, La Atalaya.
+    # Entre semana se lee el estudio de la congregación (Lectura Libro); el sábado, La Atalaya.
     'lector': ('lectura_libro', 'lectura_atalaya'),
 }
 # Solo estos roles pueden presidir; el resto de privilegios admite cualquier rol.
@@ -30,7 +34,7 @@ def required_permissions(field, fecha=None):
     permiso = PRIVILEGE_PERMISSION[field]
     perms = {permiso} if isinstance(permiso, str) else set(permiso)
     if field == 'lector' and fecha is not None:
-        perms = {'lectura_libro'} if fecha.weekday() == THURSDAY else {'lectura_atalaya'}
+        perms = {'lectura_atalaya'} if fecha.weekday() == SATURDAY else {'lectura_libro'}
     return perms
 
 
@@ -92,7 +96,7 @@ def puede_marcar_asistencia(user):
 
 
 class ProgramaPrivilegio(models.Model):
-    fecha = models.DateField(unique=True, help_text='Solo jueves o sábado')
+    fecha = models.DateField(unique=True, help_text='Lunes a viernes (reunión de entre semana) o sábado')
     oracion_inicio = _privilege('oracion_inicio', '+')
     oracion_final = _privilege('oracion_final', '+')
     entrada = _privilege('entrada', '+')
@@ -125,12 +129,12 @@ class ProgramaPrivilegio(models.Model):
         return f"Privilegios {self.fecha:%d/%m/%Y} ({self.get_dia()})"
 
     def get_dia(self):
-        return {THURSDAY: 'Jueves', SATURDAY: 'Sábado'}.get(self.fecha.weekday(), '')
+        return DIAS[self.fecha.weekday()]
 
     def clean(self):
         errors = {}
         if self.fecha and self.fecha.weekday() not in MEETING_WEEKDAYS:
-            errors['fecha'] = 'La fecha debe ser jueves o sábado.'
+            errors['fecha'] = 'La fecha debe ser de lunes a viernes (entre semana) o sábado.'
         for field in PRIVILEGE_PERMISSION:
             person_id = getattr(self, f'{field}_id')
             if person_id and person_id not in eligible_ids(field, self.fecha):

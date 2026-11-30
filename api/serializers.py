@@ -3,7 +3,8 @@ from rest_framework import serializers, viewsets
 from django.utils.timezone import now
 from asignaciones.models import Person, Asignation, AsignationType, PERMISO_CHOICES
 from vymc.models import SemanaVyMC
-from programa_privilegios.models import ProgramaPrivilegio, PRIVILEGE_PERMISSION, puede_marcar_asistencia
+from datetime import timedelta
+from programa_privilegios.models import MIDWEEK_WEEKDAYS, ProgramaPrivilegio, PRIVILEGE_PERMISSION, puede_marcar_asistencia
 
 # Serializers
 class PersonSerializer(serializers.ModelSerializer):
@@ -138,11 +139,12 @@ class SemanaVyMCSerializer(serializers.ModelSerializer):
 
     Une tres fuentes: la propia semana (presidente, canciones, títulos),
     Asignaciones (participantes de las partes `asignada`) y Programa Privilegios
-    (oraciones y lector del jueves, y acomodadores de todos los días de la semana).
+    (oraciones y lector de la reunión de entre semana, y acomodadores de todos los días de la semana).
     """
     semana = serializers.CharField(read_only=True)
     fecha_inicio = serializers.DateField(format="%Y-%m-%d")
     fecha_fin = serializers.DateField(format="%Y-%m-%d")
+    fecha_reunion = serializers.SerializerMethodField()  # día de la reunión de entre semana (lunes a viernes)
     presidente = serializers.SerializerMethodField()
     consejero = serializers.SerializerMethodField()
     oracion_inicial = serializers.SerializerMethodField()
@@ -154,7 +156,7 @@ class SemanaVyMCSerializer(serializers.ModelSerializer):
     class Meta:
         model = SemanaVyMC
         fields = [
-            'id', 'semana', 'fecha_inicio', 'fecha_fin', 'lectura_semanal',
+            'id', 'semana', 'fecha_inicio', 'fecha_fin', 'fecha_reunion', 'lectura_semanal',
             'presidente', 'consejero',
             'cancion_inicial', 'cancion_intermedia', 'cancion_final',
             'oracion_inicial', 'oracion_final',
@@ -172,9 +174,14 @@ class SemanaVyMCSerializer(serializers.ModelSerializer):
                 .order_by('fecha'))
         return cache[obj.pk]
 
-    def _jueves(self, obj):
-        # La reunión de VyMC es el jueves de la semana.
-        return next((p for p in self._privilegios(obj) if p.fecha.weekday() == 3), None)
+    def _entre_semana(self, obj):
+        # La reunión de VyMC es la de entre semana: cualquier día de lunes a viernes (si hay varias, el jueves o la primera).
+        filas = [p for p in self._privilegios(obj) if p.fecha.weekday() in MIDWEEK_WEEKDAYS]
+        return next((p for p in filas if p.fecha.weekday() == 3), filas[0] if filas else None)
+
+    def get_fecha_reunion(self, obj):
+        j = self._entre_semana(obj)
+        return (j.fecha if j else obj.fecha_inicio + timedelta(days=3)).isoformat()  # sin fila: el jueves
 
     def get_presidente(self, obj):
         return _nombre(obj.presidente)
@@ -183,11 +190,11 @@ class SemanaVyMCSerializer(serializers.ModelSerializer):
         return _nombre(obj.consejero)
 
     def get_oracion_inicial(self, obj):
-        j = self._jueves(obj)
+        j = self._entre_semana(obj)
         return _nombre(j.oracion_inicio) if j else None
 
     def get_oracion_final(self, obj):
-        j = self._jueves(obj)
+        j = self._entre_semana(obj)
         return _nombre(j.oracion_final) if j else None
 
     def get_partes(self, obj):
@@ -222,7 +229,7 @@ class SemanaVyMCSerializer(serializers.ModelSerializer):
         return out
 
     def get_estudio_biblico(self, obj):
-        j = self._jueves(obj)
+        j = self._entre_semana(obj)
         ultimo = max((p.numero for p in obj.partes.all()), default=0)
         return {
             'numero': ultimo + 1,
@@ -238,5 +245,5 @@ class SemanaVyMCSerializer(serializers.ModelSerializer):
             {'fecha': p.fecha.strftime('%Y-%m-%d'), 'dia': p.get_dia(),
              **{campo: _nombre(getattr(p, campo)) for campo in PRIVILEGE_PERMISSION}}
             for p in self._privilegios(obj)
-            if p.fecha.weekday() != 5  # los del sábado no se muestran en VyMC
+            if p.fecha.weekday() in MIDWEEK_WEEKDAYS  # los del sábado no se muestran en VyMC
         ]

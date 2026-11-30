@@ -3,7 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from asignaciones.models import Person, AsignationType, Asignation
-from programa_privilegios.models import ProgramaPrivilegio, PRIVILEGE_PERMISSION, puede_marcar_asistencia
+from programa_privilegios.models import MIDWEEK_WEEKDAYS, ProgramaPrivilegio, PRIVILEGE_PERMISSION, puede_marcar_asistencia
 import calendar
 from datetime import date, timedelta
 from django.db.models import Q
@@ -320,10 +320,18 @@ class MisPartesView(APIView):
                 if getattr(p, f'{c}_id') == person.pk:
                     add(p.fecha, 'privilegio', PRIVILEGIO_LABELS[c])
 
-        # 2) Partes de VyMC (la reunión es el jueves de la semana)
+        # 2) Partes de VyMC. La reunión es la de entre semana de esa semana (lunes a viernes: la fila de Privilegios que
+        #    haya, el jueves si hay varias); sin fila, el jueves.
+        entre_semana = {}
+        for pr in ProgramaPrivilegio.objects.filter(
+                fecha__range=(hoy - timedelta(days=6), hasta + timedelta(days=6))).order_by('fecha'):
+            if pr.fecha.weekday() in MIDWEEK_WEEKDAYS:
+                lunes = pr.fecha - timedelta(days=pr.fecha.weekday())
+                if lunes not in entre_semana or pr.fecha.weekday() == 3:
+                    entre_semana[lunes] = pr.fecha
         for sem in SemanaVyMC.objects.filter(
                 fecha_inicio__gte=hoy - timedelta(days=6), fecha_inicio__lte=hasta).prefetch_related('partes'):
-            reunion = sem.fecha_inicio + timedelta(days=3)
+            reunion = entre_semana.get(sem.fecha_inicio, sem.fecha_inicio + timedelta(days=3))
             if not (hoy <= reunion <= hasta):
                 continue
             if sem.presidente_id == person.pk:

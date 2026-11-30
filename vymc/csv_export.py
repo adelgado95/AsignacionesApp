@@ -7,6 +7,7 @@ ignore la codificación y abra el archivo como ANSI (vocales con acento rotas: "
 """
 import csv
 import io
+from datetime import date
 
 from .models import ParteVyMC
 
@@ -22,7 +23,7 @@ def _tiempo(segundos):
 
 def _filas_semana(sem, s):
     """sem: SemanaVyMC; s: datos del serializer."""
-    reunion = (sem.fecha_inicio.fromordinal(sem.fecha_inicio.toordinal() + 3)).strftime('%d/%m/%Y')
+    reunion = date.fromisoformat(s['fecha_reunion']).strftime('%d/%m/%Y')  # día de la reunión de entre semana
     base = [sem.semana.replace('Semana ', '', 1), reunion, s['lectura_semanal']]
 
     def fila(seccion, num, parte, minutos='', persona='', aux='', tiempo=''):

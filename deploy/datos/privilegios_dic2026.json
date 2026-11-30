@@ -1,0 +1,126 @@
+{
+  "fuente": "programa de privilegios (convertido con privilegios_a_json.py)",
+  "alias": {},
+  "programas": [
+    {
+      "fecha": "2026-12-03",
+      "oracion_inicio": "Javier Vanegas",
+      "oracion_final": "Josue Delgado",
+      "entrada": "Eliezer Osorio",
+      "auditorio": "Josué Osorio",
+      "microfono1": "Julian Quintana",
+      "microfono2": "Carlos Sánchez",
+      "plataforma": "José Luis Centeno",
+      "audio": "Carlos Delgado",
+      "lector": "Rafael Ramírez"
+    },
+    {
+      "fecha": "2026-12-05",
+      "oracion_inicio": "Henry Centeno",
+      "oracion_final": "Arnulfo Delgado",
+      "entrada": "José Luis Centeno",
+      "auditorio": "Carlos Sánchez",
+      "microfono1": "Guidian Quintana",
+      "microfono2": "Bryan Silva",
+      "plataforma": "Mario Machado",
+      "audio": "Josue Delgado",
+      "lector": "Javier Vanegas"
+    },
+    {
+      "fecha": "2026-12-10",
+      "oracion_inicio": "Javier Vanegas",
+      "oracion_final": "Bismarck Vanegas",
+      "entrada": "Eliezer Osorio",
+      "auditorio": "Josué Osorio",
+      "microfono1": "Flavio Sirias",
+      "microfono2": "Reynaldo Artola",
+      "plataforma": "José López",
+      "audio": "Jonathan Centeno",
+      "lector": "Denis Zúñiga"
+    },
+    {
+      "fecha": "2026-12-12",
+      "oracion_inicio": "Byron Mejía",
+      "oracion_final": "Nimrod Flores",
+      "entrada": "José Luis Centeno",
+      "auditorio": "Denis Zúñiga",
+      "microfono1": "Guidian Quintana",
+      "microfono2": "Bryan Silva",
+      "plataforma": "Julian Quintana",
+      "audio": "Carlos Delgado",
+      "lector": "José López"
+    },
+    {
+      "fecha": "2026-12-17",
+      "oracion_inicio": "Flavio Sirias",
+      "oracion_final": "Henry Centeno",
+      "entrada": "Julian Quintana",
+      "auditorio": "Byron Mejía",
+      "microfono1": "Nimrod Flores",
+      "microfono2": "Eliezer Osorio",
+      "plataforma": "Mario Machado",
+      "audio": "Denis Zúñiga",
+      "lector": "Reynaldo Artola"
+    },
+    {
+      "fecha": "2026-12-19",
+      "oracion_inicio": "Juan Carlos Bonilla",
+      "oracion_final": "Guillermo Martínez",
+      "entrada": "José López",
+      "auditorio": "Carlos Sánchez",
+      "microfono1": "Flavio Sirias",
+      "microfono2": "Mario Machado",
+      "plataforma": "Reynaldo Artola",
+      "audio": "Nimrod Flores",
+      "lector": "Francisco Mayorga"
+    },
+    {
+      "fecha": "2026-12-22",
+      "oracion_inicio": "Javier Vanegas",
+      "oracion_final": "José López",
+      "entrada": "Byron Mejía",
+      "auditorio": "Josué Osorio",
+      "microfono1": "Guidian Quintana",
+      "microfono2": "Jean Carlos Bonilla",
+      "plataforma": "Bryan Silva",
+      "audio": "Josue Delgado",
+      "lector": "Flavio Sirias"
+    },
+    {
+      "fecha": "2026-12-26",
+      "oracion_inicio": "Henry Centeno",
+      "oracion_final": "Francisco Mayorga",
+      "entrada": "José Luis Centeno",
+      "auditorio": "Josue Delgado",
+      "microfono1": "Eliezer Osorio",
+      "microfono2": "Nimrod Flores",
+      "plataforma": "Javier Vanegas",
+      "audio": "Carlos Delgado",
+      "lector": "Byron Mejía"
+    },
+    {
+      "fecha": "2026-12-31",
+      "oracion_inicio": "Byron Mejía",
+      "oracion_final": "Reynaldo Artola",
+      "entrada": "Julian Quintana",
+      "auditorio": "Denis Zúñiga",
+      "microfono1": "José López",
+      "microfono2": "Flavio Sirias",
+      "plataforma": "Carlos Sánchez",
+      "audio": "Jonathan Centeno",
+      "lector": "Nimrod Flores"
+    },
+    {
+      "fecha": "2027-01-02",
+      "oracion_inicio": "Juan Carlos Bonilla",
+      "oracion_final": "Carlos Delgado",
+      "entrada": "Josue Delgado",
+      "auditorio": "Josué Osorio",
+      "microfono1": "Mario Machado",
+      "microfono2": "Bryan Silva",
+      "plataforma": "Reynaldo Artola",
+      "audio": "Denis Zúñiga",
+      "lector": "Bismarck Vanegas"
+    }
+  ]
+}
