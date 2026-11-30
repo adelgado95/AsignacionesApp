@@ -95,11 +95,20 @@ class ProgramaPrivilegioViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class DiscursoPublicoViewSet(viewsets.ReadOnlyModelViewSet):
-    """Discursos públicos (solo lectura; se editan en el admin). Filtra con ?month=&year= (opcionales)."""
+    """Discursos públicos (solo lectura; se editan en el admin). Filtra con ?month=&year= (opcionales).
+
+    `?tipo=entrante|saliente|todos`. Sin `tipo` devuelve solo los ENTRANTES: así las versiones anteriores de la app,
+    que no conocen los salientes, siguen viendo exactamente lo mismo que antes.
+    """
     serializer_class = DiscursoPublicoSerializer
 
     def get_queryset(self):
         qs = DiscursoPublico.objects.order_by('fecha', 'nombre')
+        tipo = self.request.query_params.get('tipo', DiscursoPublico.ENTRANTE)
+        if tipo != 'todos':
+            if tipo not in dict(DiscursoPublico.TIPOS):
+                raise ValidationError({'tipo': 'Debe ser entrante, saliente o todos.'})
+            qs = qs.filter(tipo=tipo)
         month = self.request.query_params.get('month')
         year = self.request.query_params.get('year')
         if month:

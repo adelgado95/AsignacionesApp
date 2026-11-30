@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils import timezone
 
+from .docx_export import render_docx
 from .models import ProgramaPrivilegio
 from .pdf import MESES, DemasiadasFilas, render_pdf, week_range_label, week_start
 
@@ -105,6 +106,7 @@ class ProgramaPrivilegioAdmin(admin.ModelAdmin):
                 'semanas': [(w.isoformat(), week_range_label(w)) for w in weeks],
                 'valores': raw,
                 'export_url': reverse(f'admin:{self.opts.app_label}_{self.opts.model_name}_export_pdf'),
+                'export_word_url': reverse(f'admin:{self.opts.app_label}_{self.opts.model_name}_export_word'),
                 'clear_url': reverse(f'admin:{self.opts.app_label}_{self.opts.model_name}_changelist'),
                 'periodo': periodo_label(params),
             }
@@ -118,8 +120,27 @@ class ProgramaPrivilegioAdmin(admin.ModelAdmin):
 
     # --- PDF export ----------------------------------------------------------------------------
     def get_urls(self):
-        name = f'{self.opts.app_label}_{self.opts.model_name}_export_pdf'
-        return [path('export-pdf/', self.admin_site.admin_view(self.export_pdf), name=name)] + super().get_urls()
+        base = f'{self.opts.app_label}_{self.opts.model_name}'
+        return [
+            path('export-pdf/', self.admin_site.admin_view(self.export_pdf), name=f'{base}_export_pdf'),
+            path('export-word/', self.admin_site.admin_view(self.export_word), name=f'{base}_export_word'),
+        ] + super().get_urls()
+
+    def export_word(self, request):
+        """El mismo programa filtrado que el PDF, en Word (sin límite de una hoja)."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        params = parse_params(request.GET)
+        programas = list(filter_programas(params).select_related(*RELATED))
+        if not programas:
+            messages.warning(request, 'No hay programas con ese filtro: no se generó el Word.')
+            return redirect(reverse(f'admin:{self.opts.app_label}_{self.opts.model_name}_changelist'))
+        first, last = min(p.fecha for p in programas), max(p.fecha for p in programas)
+        filename = f'privilegios-{first:%Y%m%d}-{last:%Y%m%d}.docx'
+        return HttpResponse(
+            render_docx(programas, periodo_label(params)),
+            content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            headers={'Content-Disposition': f'attachment; filename="{filename}"'})
 
     def export_pdf(self, request):
         if not self.has_view_permission(request):

@@ -34,9 +34,10 @@
         <button type="submit" class="btn btn-primary">Filtrar</button>
         <a href="{{ toolbar.clear_url }}" class="btn btn-outline-secondary">Limpiar</a>
         <button type="submit" class="btn btn-success ml-md-auto" formaction="{{ toolbar.export_url }}" formtarget="_blank">Exportar PDF</button>
+        <button type="submit" class="btn btn-outline-success" formaction="{{ toolbar.export_word_url }}">Exportar Word</button>
       </div>
     </div>
-    <small class="text-muted">PDF en una hoja carta con las reuniones de entre semana y de sábado, ordenado por fecha: <strong>{{ toolbar.periodo }}</strong>. Marca uno o varios meses y pulsa Filtrar; al cambiar meses o año, la semana se limpia.</small>
+    <small class="text-muted">PDF en una hoja carta, o Word (carta horizontal, sin límite de filas), con las reuniones de entre semana y de sábado, ordenado por fecha: <strong>{{ toolbar.periodo }}</strong>. Marca uno o varios meses y pulsa Filtrar; al cambiar meses o año, la semana se limpia.</small>
   </form>
 </div>
 <style>

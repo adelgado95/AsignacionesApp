@@ -5,7 +5,7 @@ from .models import DiscursoPublico
 
 @admin.register(DiscursoPublico)
 class DiscursoPublicoAdmin(admin.ModelAdmin):
-    list_display = ('fecha', 'titulo', 'nombre', 'congregacion', 'contacto', 'cancion')
-    list_filter = ('fecha', 'congregacion')
+    list_display = ('fecha', 'tipo', 'titulo', 'nombre', 'congregacion', 'contacto', 'cancion')
+    list_filter = ('tipo', 'fecha', 'congregacion')
     search_fields = ('titulo', 'nombre', 'congregacion', 'contacto')
     date_hierarchy = 'fecha'
