@@ -2,7 +2,8 @@
 
 Mismos datos que la app móvil y el Word (serializer): presidente, consejero, canciones, oraciones, partes 1-7 con
 sus participantes (las partes de Asignaciones salen de ahí; "A / B" = asignado / ayudante) y el estudio bíblico.
-UTF-8 con BOM y separador ";" (con la línea `sep=;` que Excel respeta en cualquier configuración regional).
+UTF-8 con BOM y separador ";" (lo que espera Excel en español). NO poner la línea `sep=;`: junto al BOM hace que Excel
+ignore la codificación y abra el archivo como ANSI (vocales con acento rotas: "Ã©").
 """
 import csv
 import io
@@ -59,7 +60,6 @@ def generar_csv(semanas):
     from api.serializers import SemanaVyMCSerializer
 
     buf = io.StringIO()
-    buf.write('sep=;\r\n')
     w = csv.writer(buf, delimiter=';', lineterminator='\r\n')
     w.writerow(COLUMNAS)
     ctx = {}
