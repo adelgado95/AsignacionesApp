@@ -3,8 +3,9 @@
 #
 #   ./deploy/cargar_vymc.sh https://central.admincong.online                 # simulación (dry-run), no guarda nada
 #   ./deploy/cargar_vymc.sh https://central.admincong.online --aplicar       # guarda
-#   ./deploy/cargar_vymc.sh URL [archivo.json] [--aplicar] [--sobrescribir] [--aceptar-aproximados] [--crear-personas]
+#   ./deploy/cargar_vymc.sh URL [archivo.json] [--aplicar] [--sobrescribir] [--aceptar-aproximados] [--crear-personas] [--solo-personas]
 #
+# --solo-personas: NO toca títulos, minutos, canciones ni lectura (ni los vacíos); solo pone personas en lo ya existente.
 # Mismo script para local y producción (solo cambia la URL):
 #   ./deploy/cargar_vymc.sh http://localhost:8000 deploy/datos/programa_dic2026.json
 #   ./deploy/cargar_vymc.sh https://central.admincong.online deploy/datos/programa_dic2026.json
@@ -22,13 +23,14 @@ URL="${1:-}"; shift || true
 [[ "$URL" =~ ^https?://[A-Za-z0-9._-]+(:[0-9]+)?$ ]] || {
   echo "Uso: $0 https://servidor [archivo.json] [--aplicar] [--sobrescribir]   (URL sin barra final)" >&2; exit 1; }
 ARCHIVO="$(cd "$(dirname "$0")" && pwd)/vymc_mwb_202611.json"
-APLICAR=0; SOBRE=0; APROX=0; CREAR=0
+APLICAR=0; SOBRE=0; APROX=0; CREAR=0; SOLO=0
 for a in "$@"; do
   case "$a" in
     --aplicar) APLICAR=1 ;;
     --sobrescribir) SOBRE=1 ;;
     --aceptar-aproximados) APROX=1 ;;
     --crear-personas) CREAR=1 ;;
+    --solo-personas) SOLO=1 ;;
     *.json) ARCHIVO="$a" ;;
     *) echo "Argumento desconocido: $a" >&2; exit 1 ;;
   esac
@@ -53,13 +55,14 @@ unset PASS
 printf 'Authorization: Bearer %s\n' "$TOKEN" > "$TMP/h"; chmod 600 "$TMP/h"; unset TOKEN
 
 # Arma el cuerpo: el JSON del archivo + sobrescribir (y dry_run si no se pidió --aplicar).
-python3 - "$ARCHIVO" "$SOBRE" "$APLICAR" "$APROX" "$CREAR" > "$TMP/body.json" <<'PY'
+python3 - "$ARCHIVO" "$SOBRE" "$APLICAR" "$APROX" "$CREAR" "$SOLO" > "$TMP/body.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 d["sobrescribir"] = sys.argv[2] == "1"
 d["dry_run"] = sys.argv[3] != "1"
 d["aceptar_aproximados"] = sys.argv[4] == "1"
 d["crear_personas"] = sys.argv[5] == "1"
+d["solo_personas"] = sys.argv[6] == "1"
 print(json.dumps(d, ensure_ascii=False))
 PY
 
@@ -72,7 +75,7 @@ import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 r, p = d["resumen"], d["personas"]
 print("\n===== RESUMEN (%s) =====" % ("SIMULACIÓN" if d["dry_run"] else "APLICADO"))
-print("Semanas: %d creadas, %d completadas, %d sin cambios, %d con diferencias" % (r["creadas"], r["completadas"], r["sin_cambios"], r["con_diferencias"]))
+print("Semanas: %d creadas, %d completadas, %d sin cambios, %d omitidas, %d con diferencias" % (r["creadas"], r["completadas"], r["sin_cambios"], r.get("omitidas", 0), r["con_diferencias"]))
 a = r.get("asignaciones", {})
 if any(a.values()): print("Asignaciones:", ", ".join("%s %d" % (k, v) for k, v in a.items() if v))
 for x in p["aproximadas"]: print("  PARECIDO  «%s» -> %s (%s)" % (x["nombre"], x["sugerencia"], "aplicado" if x["aplicada"] else "NO aplicado: usa alias"))

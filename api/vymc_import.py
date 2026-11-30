@@ -13,7 +13,7 @@ Cuerpo (todo lo de personas es opcional; las personas van por NOMBRE):
        "asignaciones": [{"fecha": "2026-12-03", "numero": 4, "sala": 1, "tipo": "EMPIECE CONVERSACIONES",
                          "persona": "...", "ayudante": "..."}]}],   # partes 3-6: salen de Asignaciones
    "alias": {"Nombre como viene": "Nombre como está en la base"},
-   "sobrescribir": false, "aceptar_aproximados": false, "crear_personas": false, "dry_run": false}
+   "sobrescribir": false, "solo_personas": false, "aceptar_aproximados": false, "crear_personas": false, "dry_run": false}
 
 Reglas:
 - Lo que no existe se crea. Lo que existe solo se rellena si está vacío; si ya tiene otro valor se informa en
@@ -22,6 +22,8 @@ Reglas:
   aplica sola: se informa con su sugerencia (úsese "alias", o "aceptar_aproximados"). Sin coincidencia, la fila se
   omite (o se crea la persona con "crear_personas", con género supuesto M/F que se informa).
 - Las reglas de elegibilidad de VyMC (varón, visible, siervo ministerial o anciano) se informan como advertencia.
+- solo_personas: NO toca títulos, minutos, canciones ni lectura (ni siquiera los vacíos) y no crea semanas ni partes;
+  solo pone personas (y asignaciones si se envían) en lo que ya existe.
 - Una transacción: si algo falla no se guarda nada; dry_run (también ?dry_run=1) calcula y revierte.
 """
 import difflib
@@ -107,6 +109,7 @@ class ImportSerializer(serializers.Serializer):
     semanas = SemanaImportSerializer(many=True, allow_empty=False)
     alias = serializers.DictField(child=serializers.CharField(), required=False, default=dict)
     sobrescribir = serializers.BooleanField(required=False, default=False)
+    solo_personas = serializers.BooleanField(required=False, default=False)
     aceptar_aproximados = serializers.BooleanField(required=False, default=False)
     crear_personas = serializers.BooleanField(required=False, default=False)
     dry_run = serializers.BooleanField(required=False, default=False)
@@ -277,17 +280,22 @@ def _asignaciones(semana, datos, res, sobrescribir, acc, tipos):
         acc.asignaciones.append(item)
 
 
-def importar_semanas(semanas, res, sobrescribir=False):
+def importar_semanas(semanas, res, sobrescribir=False, solo_personas=False):
     tipos = {normalizar(t.type_name): t for t in AsignationType.objects.all()}
     resultado = []
     for datos in semanas:
         acc = _Semana()
         semana = SemanaVyMC.objects.filter(fecha_inicio=datos['fecha_inicio']).first()
         nuevos = {c: datos[c] for c in CAMPOS_SEMANA}
+        if solo_personas and semana is None:
+            resultado.append({'fecha_inicio': datos['fecha_inicio'].isoformat(), 'semana': None, 'accion': 'omitida',
+                              'cambios': [], 'difiere': [], 'omitidas': [], 'asignaciones': [],
+                              'advertencias': ['la semana no existe y solo_personas no la crea (cárgala antes con el JSON del PDF)']})
+            continue
         creada = semana is None
         if creada:
             semana = SemanaVyMC(fecha_inicio=datos['fecha_inicio'], **{k: v for k, v in nuevos.items() if v is not None})
-        else:
+        elif not solo_personas:
             c, d = _aplicar_campos(semana, nuevos, sobrescribir)
             acc.cambios += c
             acc.difiere += d
@@ -302,15 +310,18 @@ def importar_semanas(semanas, res, sobrescribir=False):
             nuevos_p = {'seccion': p['seccion'], 'titulo': p['titulo'], 'minutos': p['minutos'], 'asignada': p['asignada']}
             etiqueta = f'parte {p["numero"]}'
             antes = len(acc.cambios)
+            if parte is None and solo_personas:
+                acc.advertencias.append(f'{etiqueta} no existe y solo_personas no la crea')
+                continue
             if parte is None:
                 parte = ParteVyMC(semana=semana, numero=p['numero'], **nuevos_p)
                 acc.cambios.append(f'{etiqueta} creada')
                 nueva = True
             else:
                 nueva = False
-                c, d = _aplicar_campos(parte, {'titulo': p['titulo'], 'minutos': p['minutos']}, sobrescribir, f'{etiqueta}: ')
+                c, d = ([], []) if solo_personas else _aplicar_campos(parte, {'titulo': p['titulo'], 'minutos': p['minutos']}, sobrescribir, f'{etiqueta}: ')
                 # `asignada` y `seccion` solo se informan: cambiarlas altera de dónde salen los participantes.
-                for campo in ('seccion', 'asignada'):
+                for campo in () if solo_personas else ('seccion', 'asignada'):
                     if getattr(parte, campo) != nuevos_p[campo]:
                         d.append({'campo': f'{etiqueta}: {campo}', 'actual': getattr(parte, campo), 'enviado': nuevos_p[campo]})
                 acc.cambios += c
@@ -343,15 +354,15 @@ class VyMCImportarView(APIView):
         dry_run = data['dry_run'] or request.query_params.get('dry_run', '').lower() in ('1', 'true', 'yes', 'si', 'sí')
         with transaction.atomic():
             res = Resolver(data['alias'], data['aceptar_aproximados'], data['crear_personas'])
-            semanas = importar_semanas(data['semanas'], res, data['sobrescribir'])
+            semanas = importar_semanas(data['semanas'], res, data['sobrescribir'], data['solo_personas'])
             if dry_run:
                 transaction.set_rollback(True)
         asign = [a for s in semanas for a in s['asignaciones']]
         resumen = {k: sum(1 for s in semanas if s['accion'] == a)
-                   for k, a in (('creadas', 'creada'), ('completadas', 'completada'), ('sin_cambios', 'sin_cambios'))}
+                   for k, a in (('creadas', 'creada'), ('completadas', 'completada'), ('sin_cambios', 'sin_cambios'), ('omitidas', 'omitida'))}
         resumen['con_diferencias'] = sum(1 for s in semanas if s['difiere'])
         resumen['asignaciones'] = {k: sum(1 for a in asign if a['accion'] == k)
                                    for k in ('creada', 'actualizada', 'sin_cambios', 'conflicto', 'omitida')}
         resumen['filas_omitidas_por_nombre'] = sum(len(s['omitidas']) for s in semanas) + resumen['asignaciones']['omitida']
-        return Response({'dry_run': dry_run, 'sobrescribir': data['sobrescribir'], 'resumen': resumen,
+        return Response({'dry_run': dry_run, 'sobrescribir': data['sobrescribir'], 'solo_personas': data['solo_personas'], 'resumen': resumen,
                          'personas': res.informe(), 'semanas': semanas})
