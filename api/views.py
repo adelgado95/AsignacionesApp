@@ -3,7 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from asignaciones.models import Person, AsignationType, Asignation
-from programa_privilegios.models import MIDWEEK_WEEKDAYS, ProgramaPrivilegio, PRIVILEGE_PERMISSION, puede_marcar_asistencia
+from programa_privilegios.models import MIDWEEK_WEEKDAYS, ProgramaPrivilegio, PRIVILEGE_PERMISSION, puede_marcar_asistencia, Sustitucion, eligible_ids
 import calendar
 from datetime import date, timedelta
 from django.db.models import Q
@@ -55,7 +55,7 @@ class ProgramaPrivilegioViewSet(viewsets.ReadOnlyModelViewSet):
         qs = ProgramaPrivilegio.objects.select_related(
             'oracion_inicio', 'oracion_final', 'entrada', 'auditorio',
             'microfono1', 'microfono2', 'plataforma', 'audio', 'presidente', 'lector',
-        ).order_by('fecha')
+        ).prefetch_related('sustituciones__persona').order_by('fecha')
         month = self.request.query_params.get('month')
         year = self.request.query_params.get('year')
         if month:
@@ -92,6 +92,56 @@ class ProgramaPrivilegioViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({'detail': 'La asistencia ya está registrada; corrígela desde el admin.',
                              'asistio': actual}, status=status.HTTP_409_CONFLICT)
         return Response({'privilegio': campo, 'asistio': valor})
+
+    def _ausencia(self, request, campo):
+        """(programa, None) si se puede sustituir `campo`; (None, respuesta de error) si no."""
+        if not puede_marcar_asistencia(request.user):
+            return None, Response({'detail': 'Solo ancianos, siervos ministeriales y superusuarios pueden elegir sustitutos.'},
+                                  status=status.HTTP_403_FORBIDDEN)
+        programa = self.get_object()
+        if campo not in PRIVILEGE_PERMISSION:
+            return None, Response({'detail': f'"privilegio" debe ser uno de: {", ".join(PRIVILEGE_PERMISSION)}.'},
+                                  status=status.HTTP_400_BAD_REQUEST)
+        if getattr(programa, f'{campo}_asistio') is not False:
+            return None, Response({'detail': 'Primero hay que confirmar que la persona no asistió.'},
+                                  status=status.HTTP_409_CONFLICT)
+        return programa, None
+
+    @staticmethod
+    def _candidatos(programa, campo):
+        ids = set(eligible_ids(campo, programa.fecha)) - {getattr(programa, f'{campo}_id')}
+        return Person.objects.filter(pk__in=ids).order_by('name')
+
+    @action(detail=True, methods=['get'])
+    def candidatos(self, request, pk=None):
+        """?privilegio= : quiénes pueden sustituir (mismos requisitos que para asignarlo)."""
+        campo = request.query_params.get('privilegio')
+        programa, error = self._ausencia(request, campo)
+        if error:
+            return error
+        return Response([{'id': p.pk, 'name': p.name} for p in self._candidatos(programa, campo)])
+
+    @action(detail=True, methods=['post'])
+    def sustituto(self, request, pk=None):
+        """{privilegio, persona: id | null}: guarda, cambia o quita (null) al sustituto."""
+        campo = request.data.get('privilegio')
+        programa, error = self._ausencia(request, campo)
+        if error:
+            return error
+        if 'persona' not in request.data:
+            return Response({'detail': 'Falta "persona" (id, o null para quitar).'}, status=status.HTTP_400_BAD_REQUEST)
+        persona_id = request.data.get('persona')
+        if persona_id is None:
+            # delete() por instancia para que dispare la señal de "último cambio".
+            for actual in Sustitucion.objects.filter(programa=programa, privilegio=campo):
+                actual.delete()
+            return Response({'privilegio': campo, 'sustituto': None})
+        persona = next((p for p in self._candidatos(programa, campo) if str(p.pk) == str(persona_id)), None)
+        if persona is None:
+            return Response({'detail': 'Esa persona no puede sustituir en este privilegio.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        Sustitucion.objects.update_or_create(programa=programa, privilegio=campo, defaults={'persona': persona})
+        return Response({'privilegio': campo, 'sustituto': {'id': persona.pk, 'name': persona.name}})
 
 
 class DiscursoPublicoViewSet(viewsets.ReadOnlyModelViewSet):

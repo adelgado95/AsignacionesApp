@@ -117,10 +117,12 @@ class ProgramaPrivilegioSerializer(serializers.ModelSerializer):
     # POST /api/programa-privilegios/{id}/asistio/ (solo ancianos y siervos ministeriales: `puede_marcar`).
     asistio = serializers.SerializerMethodField()
     puede_marcar = serializers.SerializerMethodField()
+    # {privilegio: {id, name}} solo donde la persona asignada no asistió y alguien la sustituyó.
+    sustitutos = serializers.SerializerMethodField()
 
     class Meta:
         model = ProgramaPrivilegio
-        fields = ['id', 'fecha', 'dia', *PRIVILEGE_PERMISSION, 'asistio', 'puede_marcar']
+        fields = ['id', 'fecha', 'dia', *PRIVILEGE_PERMISSION, 'asistio', 'puede_marcar', 'sustitutos']
 
     def get_asistio(self, obj):
         return {f: getattr(obj, f'{f}_asistio') for f in PRIVILEGE_PERMISSION}
@@ -128,6 +130,11 @@ class ProgramaPrivilegioSerializer(serializers.ModelSerializer):
     def get_puede_marcar(self, obj):
         request = self.context.get('request')
         return bool(request and puede_marcar_asistencia(request.user))
+
+    def get_sustitutos(self, obj):
+        # Si en el admin se corrige la asistencia, la sustitución deja de mostrarse.
+        return {s.privilegio: {'id': s.persona.pk, 'name': s.persona.name}
+                for s in obj.sustituciones.all() if getattr(obj, f'{s.privilegio}_asistio') is False}
 
 
 def _nombre(person):

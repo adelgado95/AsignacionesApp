@@ -141,3 +141,26 @@ class ProgramaPrivilegio(models.Model):
                 errors[field] = 'Esta persona no cumple los requisitos para este privilegio.'
         if errors:
             raise ValidationError(errors)
+
+
+class Sustitucion(models.Model):
+    """Quién hizo un privilegio cuando la persona asignada no asistió (`<privilegio>_asistio` = False)."""
+    programa = models.ForeignKey(ProgramaPrivilegio, on_delete=models.CASCADE, related_name='sustituciones')
+    privilegio = models.CharField(max_length=20, choices=[(f, f.replace('_', ' ').capitalize()) for f in PRIVILEGE_PERMISSION])
+    persona = models.ForeignKey(Person, on_delete=models.CASCADE, related_name='+', verbose_name='sustituto')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['programa', 'privilegio'], name='sustitucion_unica_por_privilegio')]
+        verbose_name = 'Sustitución'
+        verbose_name_plural = 'Sustituciones'
+
+    def __str__(self):
+        return f'{self.get_privilegio_display()}: {self.persona}'
+
+    def clean(self):
+        if not (self.persona_id and self.privilegio and self.programa_id):
+            return
+        if self.persona_id == getattr(self.programa, f'{self.privilegio}_id'):
+            raise ValidationError({'persona': 'El sustituto no puede ser la persona asignada.'})
+        if self.persona_id not in eligible_ids(self.privilegio, self.programa.fecha):
+            raise ValidationError({'persona': 'Esta persona no cumple los requisitos para este privilegio.'})

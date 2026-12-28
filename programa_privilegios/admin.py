@@ -8,7 +8,7 @@ from django.urls import path, reverse
 from django.utils import timezone
 
 from .docx_export import render_docx
-from .models import ProgramaPrivilegio
+from .models import ProgramaPrivilegio, Sustitucion
 from .pdf import MESES, DemasiadasFilas, render_pdf, week_range_label, week_start
 
 FILTER_PARAMS = ('mes', 'anio', 'semana')
@@ -67,11 +67,17 @@ def periodo_label(params):
     return 'Todos los programas'
 
 
+class SustitucionInline(admin.TabularInline):
+    model = Sustitucion
+    extra = 0
+
+
 @admin.register(ProgramaPrivilegio)
 class ProgramaPrivilegioAdmin(admin.ModelAdmin):
     list_display = ('fecha', 'dia', 'presidente', 'oracion_inicio', 'oracion_final',
                     'entrada', 'auditorio', 'microfono1', 'microfono2', 'plataforma', 'audio', 'lector')
     ordering = ('-fecha',)
+    inlines = (SustitucionInline,)
     list_select_related = True
     list_per_page = 200   # the toolbar filters are not pagination-aware, so keep everything on one page
     change_list_template = 'admin/programa_privilegios/programaprivilegio/change_list.html'
