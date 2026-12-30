@@ -12,6 +12,7 @@
     <input type="hidden" name="confirmar" value="1">
     <input type="hidden" name="total" value="{{ filas|length }}">
     <input type="hidden" name="month" value="{{ month }}">
+    {% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}
     <input type="hidden" name="year" value="{{ year }}">
     <table>
       <thead><tr>
@@ -70,7 +71,7 @@
     </table>
     <p style="margin-top:15px;">
       <button type="submit" class="button default">Importar seleccionadas</button>
-      <a href="{% url 'asignation_list_by_month' %}?month={{ month }}&year={{ year }}" class="button">Cancelar</a>
+      <a href="{% if volver %}{% url 'asignaciones_v2' %}{% else %}{% url 'asignation_list_by_month' %}{% endif %}?month={{ month }}&year={{ year }}" class="button">Cancelar</a>
     </p>
   </form>
 </div>

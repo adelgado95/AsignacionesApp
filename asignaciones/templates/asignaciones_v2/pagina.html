@@ -1,0 +1,408 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumb float-sm-right">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Inicio</a></li>
+  <li class="breadcrumb-item active">Asignaciones por mes (v2)</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<div class="col-12 asig-v2">
+
+  {# ---------- Barra superior: mes / año y acciones ---------- #}
+  <div class="card card-body py-3 mb-3">
+    <div class="d-flex flex-wrap align-items-center" style="gap:.5rem">
+      <a href="{{ anterior_url }}" class="btn btn-outline-secondary" title="Mes anterior" aria-label="Mes anterior">‹</a>
+      <form method="get" class="d-flex flex-wrap align-items-center" style="gap:.5rem">
+        <select name="month" class="form-control w-auto" aria-label="Mes" onchange="this.form.submit()">
+          {% for num, nombre in meses %}<option value="{{ num }}"{% if num == month %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+        <select name="year" class="form-control w-auto" aria-label="Año" onchange="this.form.submit()">
+          {% for a in anios %}<option value="{{ a }}"{% if a == year %} selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-primary">Ver</button></noscript>
+      </form>
+      <a href="{{ siguiente_url }}" class="btn btn-outline-secondary" title="Mes siguiente" aria-label="Mes siguiente">›</a>
+
+      <form method="post" class="ml-1">
+        {% csrf_token %}
+        <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="year" value="{{ year }}">
+        {% if es_mes_defecto %}
+          <span class="badge badge-info p-2" title="Es el mes que se abre por defecto">★ Mes por defecto</span>
+        {% else %}
+          <button type="submit" name="accion" value="mes_defecto" class="btn btn-outline-info">Guardar como mes por defecto</button>
+        {% endif %}
+      </form>
+
+      <div class="ml-md-auto d-flex flex-wrap" style="gap:.5rem">
+        <a href="{% url 'asignation_pdf_by_month' %}?month={{ month }}&year={{ year }}" class="btn btn-success">Descargar Programa</a>
+        <a href="{% url 'asignation_print_grid' year=year month=month %}" class="btn btn-outline-success">Imprimir Asignaciones</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('csv-box').classList.toggle('d-none')">Importar CSV</button>
+      </div>
+    </div>
+    <form id="csv-box" method="post" action="{% url 'asignation_import_csv' %}" enctype="multipart/form-data" class="d-none mt-3 border-top pt-3">
+      {% csrf_token %}
+      <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="year" value="{{ year }}">
+      <input type="hidden" name="volver" value="v2">
+      <label for="csv_file" class="mb-1">Importar CSV (Fecha, Intervención núm., Nombre, Ayudante, Se presentará en). Se revisa antes de guardar.</label>
+      <div class="d-flex flex-wrap" style="gap:.5rem">
+        <input type="file" name="csv_file" id="csv_file" accept=".csv,text/csv" required class="form-control-file w-auto">
+        <button type="submit" class="btn btn-primary btn-sm">Cargar y revisar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="row">
+    {# ---------- Formulario ---------- #}
+    <div class="col-lg-7 mb-3">
+      <form method="post" id="asig-form" class="card" autocomplete="off" novalidate>
+        {% csrf_token %}
+        <div class="card-header d-flex align-items-center">
+          <h3 class="card-title mb-0" id="form-titulo">{% if editando %}Editar asignación{% else %}Nueva asignación{% endif %}</h3>
+          <button type="button" id="cancelar-edicion" class="btn btn-sm btn-link ml-auto{% if not editando %} d-none{% endif %}">Cancelar edición</button>
+        </div>
+        <div class="card-body">
+          <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="year" value="{{ year }}">
+          <input type="hidden" name="id" id="f-id" value="{{ editando.pk|default:'' }}">
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+          <div class="form-group">
+            <label for="buscar-person">Asignado</label>
+            <div class="buscador" data-campo="person" data-orden="dias">
+              <input type="hidden" name="person" value="{{ form.person.value|default_if_none:'' }}">
+              <div class="campo-buscar">
+                <input type="text" id="buscar-person" class="form-control pr-5{% if form.person.errors %} is-invalid{% endif %}" placeholder="Escribe para buscar (nombre)…" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                <button type="button" class="limpiar" aria-label="Quitar persona" title="Quitar">×</button>
+              </div>
+              <ul class="lista" role="listbox"></ul>
+              <small class="form-text text-muted">Ordenado por más días sin asignación. Busca sin acentos; ↑ ↓ y Enter para elegir.</small>
+              <small class="form-text text-warning aviso-genero d-none">Este tipo de asignación es solo para varones.</small>
+            </div>
+            {% for e in form.person.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="{{ form.asignation_type.id_for_label }}">Tipo de asignación</label>
+              {{ form.asignation_type }}
+              {% for e in form.asignation_type.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="form-group col-6 col-md-3">
+              <label for="{{ form.asignation_number.id_for_label }}">Número</label>
+              {{ form.asignation_number }}
+              {% for e in form.asignation_number.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="form-group col-6 col-md-3">
+              <label for="{{ form.room.id_for_label }}">Sala</label>
+              {{ form.room }}
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="{{ form.asignation_date.id_for_label }}">Fecha</label>
+              {{ form.asignation_date }}
+              {% for e in form.asignation_date.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+              <small class="form-text text-muted">Por defecto: {{ default_date|default:"(sin fecha guardada)" }}</small>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="{{ form.attended.id_for_label }}">Asistencia</label>
+              {{ form.attended }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="buscar-helper">Ayudante <span class="text-muted font-weight-normal">(opcional)</span></label>
+            <div class="buscador" data-campo="helper" data-orden="dias_ayuda">
+              <input type="hidden" name="helper" value="{{ form.helper.value|default_if_none:'' }}">
+              <div class="campo-buscar">
+                <input type="text" id="buscar-helper" class="form-control pr-5{% if form.helper.errors %} is-invalid{% endif %}" placeholder="Escribe para buscar (nombre)…" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                <button type="button" class="limpiar" aria-label="Quitar ayudante" title="Quitar">×</button>
+              </div>
+              <ul class="lista" role="listbox"></ul>
+              <small class="form-text text-muted">Ordenado por más días sin ayudar.</small>
+            </div>
+            {% for e in form.helper.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="{{ form.notes.id_for_label }}">Notas</label>
+            {{ form.notes }}
+          </div>
+        </div>
+        <div class="card-footer d-flex flex-wrap" style="gap:.5rem">
+          <button type="submit" name="accion" value="{% if editando %}editar{% else %}crear{% endif %}" id="btn-guardar" class="btn btn-primary">{% if editando %}Guardar cambios{% else %}Guardar{% endif %}</button>
+          <button type="submit" name="accion" value="fecha_defecto" class="btn btn-outline-secondary" formnovalidate title="Guarda la fecha del formulario para las próximas asignaciones">Guardar fecha</button>
+        </div>
+      </form>
+    </div>
+
+    {# ---------- Historial de la persona elegida ---------- #}
+    <div class="col-lg-5 mb-3">
+      <div class="historial-sticky">
+        <div class="card mb-3" id="hist-person">
+          <div class="card-header"><h3 class="card-title mb-0">Historial del asignado</h3></div>
+          <div class="card-body small hist-body text-muted">Elige a una persona para ver sus 3 últimas asignaciones y las 3 últimas veces que fue ayudante.</div>
+        </div>
+        <div class="card" id="hist-helper">
+          <div class="card-header"><h3 class="card-title mb-0">Historial del ayudante</h3></div>
+          <div class="card-body small hist-body text-muted">Elige un ayudante para ver su historial.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Lista del mes ---------- #}
+  <div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center" style="gap:.75rem">
+      <h3 class="card-title mb-0">{{ mes_nombre }} {{ year }}</h3>
+      <span class="badge badge-light p-2">{{ resumen.total }} asignaciones</span>
+      <span class="badge badge-light p-2">Sala 1: {{ resumen.sala1 }} · Sala 2: {{ resumen.sala2 }}</span>
+      <span class="badge badge-success p-2">Asistió: {{ resumen.asistio }}</span>
+      <span class="badge badge-danger p-2">No asistió: {{ resumen.no_asistio }}</span>
+      <span class="badge badge-warning p-2">Pendientes: {{ resumen.pendientes }}</span>
+      <input type="search" id="buscar-tabla" class="form-control form-control-sm ml-md-auto" style="max-width:260px" placeholder="Filtrar por nombre, tipo o ayudante">
+    </div>
+    <div class="card-body p-0 table-responsive">
+      <table class="table table-sm table-hover mb-0" id="tabla-mes">
+        <thead>
+          <tr><th>Sala</th><th>Núm.</th><th>Asignado</th><th>Tipo</th><th>Ayudante</th><th>Asistencia</th><th class="text-right">Acciones</th></tr>
+        </thead>
+        {% for g in grupos %}
+        <tbody class="grupo">
+          <tr class="grupo-fecha"><th colspan="7">{{ g.dia }} {{ g.fecha|date:"d/m/Y" }} <span class="text-muted font-weight-normal">· {{ g.filas|length }}</span></th></tr>
+          {% for a in g.filas %}
+          <tr class="fila" id="asig-{{ a.pk }}">
+            <td>{{ a.room }}</td>
+            <td>{{ a.asignation_number }}</td>
+            <td><strong>{{ a.person.name }}</strong>{% if a.notes %} <span class="text-muted" title="{{ a.notes }}">📝</span>{% endif %}</td>
+            <td>{{ a.asignation_type.type_name }}</td>
+            <td>{{ a.helper.name|default:"—" }}</td>
+            <td>
+              {% if a.asistencia == 'Asistió' %}<span class="badge badge-success">Asistió</span>
+              {% elif a.asistencia == 'No asistió' %}<span class="badge badge-danger">No asistió</span>
+              {% else %}<span class="badge badge-warning">Pendiente</span>{% endif %}
+            </td>
+            <td class="text-right text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary editar" data-id="{{ a.pk }}">Editar</button>
+              <a href="{% url 'asignation_print' a.pk %}" class="btn btn-sm btn-outline-secondary">Gen Imagen</a>
+              <form method="post" action="{% url 'asignaciones_v2_eliminar' a.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la asignación de {{ a.person.name|escapejs }} del {{ a.asignation_date|date:'d/m/Y' }}?');">
+                {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% empty %}
+        <tbody><tr><td colspan="7" class="text-center text-muted py-4">No hay asignaciones en {{ mes_nombre|lower }} de {{ year }}.</td></tr></tbody>
+        {% endfor %}
+        <tbody id="sin-resultados" class="d-none"><tr><td colspan="7" class="text-center text-muted py-3">Nada coincide con el filtro.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="mt-2 small"><a href="{% url 'asignation_list_by_month' %}?month={{ month }}&year={{ year }}">Ir a la página clásica</a></p>
+</div>
+
+{{ personas|json_script:"datos-personas" }}
+{{ tipos|json_script:"datos-tipos" }}
+{{ editables|json_script:"datos-editables" }}
+
+<style>
+  .asig-v2 .buscador { position: relative; }
+  .asig-v2 .buscador .lista { display: none; position: absolute; z-index: 1060; left: 0; right: 0; top: 2.4rem; max-height: 320px;
+    overflow-y: auto; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #ced4da; border-radius: .25rem;
+    box-shadow: 0 6px 16px rgba(0,0,0,.15); }
+  .asig-v2 .buscador .lista.abierta { display: block; }
+  .asig-v2 .buscador .lista li { padding: .4rem .75rem; cursor: pointer; display: flex; justify-content: space-between; gap: .5rem; }
+  .asig-v2 .buscador .lista li.activo, .asig-v2 .buscador .lista li:hover { background: #e8f1fb; }
+  .asig-v2 .buscador .lista li .meta { color: #6c757d; font-size: .85em; white-space: nowrap; }
+  .asig-v2 .buscador .lista li.vacio { color: #6c757d; cursor: default; }
+  .asig-v2 .campo-buscar { position: relative; }
+  .asig-v2 .campo-buscar .limpiar { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); border: 0;
+    background: transparent; font-size: 1.3rem; line-height: 1; color: #6c757d; padding: 0 .4rem; cursor: pointer; }
+  .asig-v2 .campo-buscar .limpiar:hover { color: #942824; }
+  .asig-v2 .historial-sticky { position: sticky; top: 1rem; }
+  .asig-v2 .hist-titulo { font-weight: 600; margin: .25rem 0 .35rem; }
+  .asig-v2 .hist-item { border-left: 3px solid #387C88; padding: .25rem .5rem; margin-bottom: .4rem; background: #f8fafb; }
+  .asig-v2 .hist-item.ayuda { border-left-color: #D48C00; }
+  .asig-v2 tr.grupo-fecha th { background: #eef4f5; color: #1d4c55; }
+  .asig-v2 #form-titulo.editando { color: #b36b00; }
+</style>
+
+<script>
+(function () {
+  const personas = JSON.parse(document.getElementById('datos-personas').textContent);
+  const tipos = JSON.parse(document.getElementById('datos-tipos').textContent);
+  const editables = JSON.parse(document.getElementById('datos-editables').textContent);
+  const porId = new Map(personas.map(p => [String(p.id), p]));
+  const tipoPorId = new Map(tipos.map(t => [String(t.id), t]));
+  const histUrl = id => '{{ historial_url }}'.replace('/0/', '/' + id + '/');
+  const fold = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const fmt = iso => iso ? iso.split('-').reverse().join('/') : '—';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const tipoSelect = document.getElementById('{{ form.asignation_type.id_for_label }}');
+
+  function haceDias(d) {
+    if (d === null || d === undefined) return 'nunca';
+    if (d < 0) return 'programada en ' + (-d) + ' d';
+    if (d === 0) return 'hoy';
+    return 'hace ' + d + ' d';
+  }
+  const soloVarones = () => !!(tipoPorId.get(tipoSelect.value) || {}).solo_varones;
+
+  // ---------- Buscador de persona (asignado / ayudante) ----------
+  function crearBuscador(caja, alElegir) {
+    const oculto = caja.querySelector('input[type=hidden]');
+    const texto = caja.querySelector('input[type=text]');
+    const lista = caja.querySelector('.lista');
+    const campoDias = caja.dataset.orden;  // 'dias' o 'dias_ayuda'
+    const esAsignado = caja.dataset.campo === 'person';
+    let resultados = [], activo = -1;
+
+    function candidatos() {
+      const q = fold(texto.value).split(/\s+/).filter(Boolean);
+      return personas
+        .filter(p => p.activo || String(p.id) === oculto.value)
+        .filter(p => !esAsignado || !soloVarones() || p.genero === 'M')
+        .filter(p => q.every(w => fold(p.nombre).includes(w)))
+        .sort((a, b) => {
+          const da = a[campoDias] ?? Infinity, db = b[campoDias] ?? Infinity;   // nunca = primero
+          return db - da || a.nombre.localeCompare(b.nombre);
+        })
+        .slice(0, 60);
+    }
+    function pintar() {
+      resultados = candidatos();
+      activo = resultados.length ? 0 : -1;
+      lista.innerHTML = resultados.length
+        ? resultados.map((p, i) => `<li role="option" data-i="${i}" class="${i === activo ? 'activo' : ''}">
+              <span>${esc(p.nombre)} <span class="badge badge-light">${p.genero === 'M' ? 'H' : 'M'}</span></span>
+              <span class="meta">${haceDias(p[campoDias])}</span></li>`).join('')
+        : '<li class="vacio">Sin resultados</li>';
+      lista.classList.add('abierta'); texto.setAttribute('aria-expanded', 'true');
+    }
+    function cerrar() { lista.classList.remove('abierta'); texto.setAttribute('aria-expanded', 'false'); }
+    function marcar(i) {
+      activo = i;
+      lista.querySelectorAll('li[data-i]').forEach(li => li.classList.toggle('activo', +li.dataset.i === i));
+      const li = lista.querySelector(`li[data-i="${i}"]`); if (li) li.scrollIntoView({block: 'nearest'});
+    }
+    function elegir(p) {
+      oculto.value = p ? p.id : '';
+      texto.value = p ? p.nombre : '';
+      texto.classList.remove('is-invalid');
+      cerrar(); alElegir(p);
+    }
+    texto.addEventListener('focus', pintar);
+    texto.addEventListener('input', () => { oculto.value = ''; pintar(); });
+    texto.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (!lista.classList.contains('abierta')) pintar(); else marcar(Math.min(activo + 1, resultados.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); marcar(Math.max(activo - 1, 0)); }
+      else if (e.key === 'Enter') { if (lista.classList.contains('abierta') && resultados[activo]) { e.preventDefault(); elegir(resultados[activo]); } }
+      else if (e.key === 'Escape') { cerrar(); }
+    });
+    lista.addEventListener('mousedown', e => {
+      const li = e.target.closest('li[data-i]'); if (!li) return;
+      e.preventDefault(); elegir(resultados[+li.dataset.i]);
+    });
+    texto.addEventListener('blur', () => setTimeout(() => {
+      cerrar();
+      // Si escribió algo sin elegir, vuelve a mostrar la persona elegida (o nada).
+      const p = porId.get(oculto.value); texto.value = p ? p.nombre : '';
+    }, 150));
+    caja.querySelector('.limpiar').addEventListener('click', () => { elegir(null); texto.focus(); });
+    return {
+      poner(id) { const p = porId.get(String(id || '')); oculto.value = p ? p.id : ''; texto.value = p ? p.nombre : ''; alElegir(p || null); },
+      valor: () => oculto.value,
+    };
+  }
+
+  // ---------- Historial ----------
+  function pintarHistorial(contenedor, p) {
+    const cuerpo = contenedor.querySelector('.hist-body');
+    if (!p) { cuerpo.classList.add('text-muted'); cuerpo.textContent = 'Sin persona elegida.'; return; }
+    cuerpo.classList.remove('text-muted');
+    cuerpo.innerHTML = `<div class="text-muted">Cargando historial de ${esc(p.nombre)}…</div>`;
+    fetch(histUrl(p.id), {credentials: 'same-origin'})
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(h => {
+        const item = (a, ayuda) => `<div class="hist-item${ayuda ? ' ayuda' : ''}">
+            <strong>${fmt(a.fecha)}</strong> <span class="text-muted">(${haceDias(a.dias)})</span><br>
+            ${esc(a.tipo)} · núm. ${a.numero} · Sala ${a.sala}${a.otro ? ` · ${ayuda ? 'ayudó a' : 'ayudante'}: <strong>${esc(a.otro)}</strong>` : ''}
+            · <em>${esc(a.asistencia)}</em></div>`;
+        cuerpo.innerHTML = `
+          <div class="d-flex justify-content-between"><strong>${esc(h.nombre)}</strong>
+            <span class="text-muted">${h.total_asignaciones} asignaciones · ${h.total_ayudas} ayudas</span></div>
+          ${h.activo ? '' : '<div class="text-warning">Persona inactiva</div>'}
+          <div class="hist-titulo mt-2">Últimas asignaciones</div>
+          ${h.asignaciones.length ? h.asignaciones.map(a => item(a, false)).join('') : '<div class="text-muted">Sin asignaciones.</div>'}
+          <div class="hist-titulo mt-2">Últimas veces como ayudante</div>
+          ${h.ayudas.length ? h.ayudas.map(a => item(a, true)).join('') : '<div class="text-muted">Nunca ha sido ayudante.</div>'}`;
+      })
+      .catch(() => { cuerpo.innerHTML = '<div class="text-danger">No se pudo cargar el historial.</div>'; });
+  }
+
+  const avisoGenero = document.querySelector('.aviso-genero');
+  function revisarGenero() {
+    const p = porId.get(asignado.valor());
+    avisoGenero.classList.toggle('d-none', !(soloVarones() && p && p.genero !== 'M'));
+  }
+  const asignado = crearBuscador(document.querySelector('.buscador[data-campo=person]'), p => {
+    pintarHistorial(document.getElementById('hist-person'), p); revisarGenero();
+  });
+  const ayudante = crearBuscador(document.querySelector('.buscador[data-campo=helper]'),
+    p => pintarHistorial(document.getElementById('hist-helper'), p));
+  tipoSelect.addEventListener('change', revisarGenero);
+  asignado.poner(asignado.valor());
+  ayudante.poner(ayudante.valor());
+
+  // ---------- Editar en la misma página ----------
+  const form = document.getElementById('asig-form');
+  const titulo = document.getElementById('form-titulo');
+  const btnGuardar = document.getElementById('btn-guardar');
+  const btnCancelar = document.getElementById('cancelar-edicion');
+  const campo = n => form.elements[n];
+  function modoEdicion(on, nombre) {
+    titulo.textContent = on ? 'Editar asignación' + (nombre ? ' de ' + nombre : '') : 'Nueva asignación';
+    titulo.classList.toggle('editando', on);
+    btnGuardar.value = on ? 'editar' : 'crear';
+    btnGuardar.textContent = on ? 'Guardar cambios' : 'Guardar';
+    btnCancelar.classList.toggle('d-none', !on);
+    if (!on) campo('id').value = '';
+  }
+  if (campo('id').value) modoEdicion(true, (porId.get(asignado.valor()) || {}).nombre);
+  document.querySelectorAll('button.editar').forEach(b => b.addEventListener('click', () => {
+    const d = editables.find(x => String(x.id) === b.dataset.id); if (!d) return;
+    campo('id').value = d.id;
+    ['asignation_type', 'asignation_number', 'asignation_date', 'room', 'attended', 'notes'].forEach(n => { campo(n).value = d[n] ?? ''; });
+    asignado.poner(d.person); ayudante.poner(d.helper);
+    modoEdicion(true, (porId.get(String(d.person)) || {}).nombre);
+    form.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }));
+  btnCancelar.addEventListener('click', () => {
+    modoEdicion(false);
+    asignado.poner(''); ayudante.poner('');
+    campo('notes').value = '';
+    campo('attended').value = 'pendiente';
+    campo('asignation_date').value = '{{ default_date }}';
+  });
+
+  // ---------- Filtro de la tabla ----------
+  const buscarTabla = document.getElementById('buscar-tabla');
+  buscarTabla.addEventListener('input', () => {
+    const q = fold(buscarTabla.value).split(/\s+/).filter(Boolean);
+    let visibles = 0;
+    document.querySelectorAll('#tabla-mes tbody.grupo').forEach(g => {
+      let enGrupo = 0;
+      g.querySelectorAll('tr.fila').forEach(tr => {
+        const ok = q.every(w => fold(tr.textContent).includes(w));
+        tr.classList.toggle('d-none', !ok); if (ok) enGrupo++;
+      });
+      g.classList.toggle('d-none', enGrupo === 0); visibles += enGrupo;
+    });
+    document.getElementById('sin-resultados').classList.toggle('d-none', visibles > 0 || !q.length);
+  });
+})();
+</script>
+{% endblock %}

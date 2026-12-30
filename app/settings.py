@@ -157,6 +157,10 @@ JAZZMIN_SETTINGS = {
     ],
         "custom_links": {
         "asignaciones": [{
+            "name": "Por mes (v2)",
+            "url": "asignaciones_v2",
+            "icon": "fas fa-calendar-alt",
+        },{
             "name": "Por mes", 
             "url": "asignation_list_by_month", 
             "icon": "fas fa-comments",

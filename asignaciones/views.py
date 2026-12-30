@@ -2,6 +2,7 @@ import csv
 import os
 import json
 from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 from django.http import HttpResponse
 # Create your views here.
@@ -23,6 +24,7 @@ import unicodedata
 import re
 
 
+@staff_member_required  # antes era pública
 def asignation_list(request):
     date_filter = request.GET.get('date')
     asignations = Asignation.objects.filter(asignation_date=date_filter).order_by('asignation_date', 'room','asignation_number')\
@@ -66,6 +68,7 @@ def set_default_month_year(month, year):
     with open(CONFIG_PATH, 'w') as f:
         json.dump({'default_month': int(month), 'default_year': int(year)}, f)
 
+@staff_member_required  # antes era pública
 def asignation_list_by_month(request):
     # Si se hizo POST para guardar mes por defecto
     if request.method == 'POST' and request.POST.get('set_default_month'):
@@ -123,6 +126,7 @@ def clean_filename(text):
     return text.strip('_')
 
 
+@staff_member_required  # antes era pública
 def s89_pdf_view(request, asignation_id):
     """
     Generate S-89 PDF.
@@ -169,6 +173,7 @@ def s89_pdf_view(request, asignation_id):
     response.write(img_io.read())
     return response
 
+@staff_member_required  # antes era pública
 def s89_pdf_grid_view(request, year, month):
     from weasyprint import HTML, CSS
     asignations = Asignation.objects.filter(
@@ -191,6 +196,7 @@ def s89_pdf_grid_view(request, year, month):
 
     return response
 
+@staff_member_required  # antes era pública
 def asignation_edit(request, asignation_id):
     asignation = get_object_or_404(Asignation, id=asignation_id)
 
@@ -209,6 +215,7 @@ def asignation_edit(request, asignation_id):
     }
     return render(request, 'asignation_edit.html', context)
 
+@staff_member_required  # antes era pública
 def asignation_pdf_by_month(request):
     from weasyprint import HTML, CSS
     month = request.GET.get('month')
@@ -240,6 +247,7 @@ def asignation_pdf_by_month(request):
 
     return response
 
+@staff_member_required  # antes era pública
 def asignation_matrix_by_month(request):
     today = now().date()
     # Primer día del mes hace 2 meses atrás
@@ -278,6 +286,7 @@ def asignation_matrix_by_month(request):
 
 from collections import OrderedDict
 
+@staff_member_required  # antes era pública
 def asignation_matrix_by_day(request):
     today = now().date()
     first_day = (today.replace(day=1) - timedelta(days=180)).replace(day=1)
@@ -350,6 +359,9 @@ def _persona_desde_post(request, valor, nombre, genero, creadas):
 @require_POST
 def asignation_import_csv(request):
     month, year = request.POST.get('month'), request.POST.get('year')
+    # A qué página volver: la v2 envía volver=v2; la página clásica no envía nada.
+    volver = 'v2' if request.POST.get('volver') == 'v2' else ''
+    destino = 'asignaciones_v2' if volver else 'asignation_list_by_month'
 
     # Paso 2: confirmar
     if request.POST.get('confirmar'):
@@ -378,23 +390,23 @@ def asignation_import_csv(request):
                     nuevas += 1
         except (ValueError, KeyError, Person.DoesNotExist) as e:
             messages.error(request, f'No se importó nada: {e}')
-            return redirect('asignation_list_by_month')
+            return redirect(destino)
         messages.success(request, f'Importadas {nuevas} asignaciones ({omitidas} omitidas, '
                                   f'{len(creadas)} personas nuevas).')
-        url = redirect('asignation_list_by_month').url
+        url = redirect(destino).url
         return redirect(f'{url}?month={month}&year={year}' if month and year else url)
 
     # Paso 1: subir y previsualizar
     archivo = request.FILES.get('csv_file')
     if not archivo:
         messages.error(request, 'Seleccione un archivo CSV.')
-        return redirect('asignation_list_by_month')
+        return redirect(destino)
     filas, errores = csv_import.parse_csv(csv_import.leer_texto(archivo))
     if not filas:
         messages.error(request, 'El CSV no tiene filas válidas. ' + ' '.join(errores[:5]))
-        return redirect('asignation_list_by_month')
+        return redirect(destino)
     filas, tipos, personas = csv_import.preparar_filas(filas)
     return render(request, 'asignation_import_preview.html', {
         'filas': filas, 'errores': errores, 'tipos': tipos, 'personas': personas,
-        'month': month, 'year': year,
+        'month': month, 'year': year, 'volver': volver,
     })

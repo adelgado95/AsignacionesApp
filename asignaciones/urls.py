@@ -3,6 +3,7 @@ from .views import asignation_list, asignation_list_by_month, asignation_edit, a
 from api.serializers import PersonViewSet, AsignationTypeViewSet, AsignationViewSet
 from rest_framework.routers import DefaultRouter
 from . import views
+from . import views_v2
 
 router = DefaultRouter()
 router.register(r'persons', PersonViewSet)
@@ -22,4 +23,8 @@ urlpatterns = [
     path('asignations/pdf/', asignation_pdf_by_month, name='asignation_pdf_by_month'),
     path('monthly/importar-csv/', views.asignation_import_csv, name='asignation_import_csv'),
     path('asignation-matrix/', views.asignation_matrix_by_day, name='asignation_matrix_by_day'),
+    # Versión 2 de "Por mes" (la clásica sigue en monthly/)
+    path('v2/', views_v2.asignaciones_v2, name='asignaciones_v2'),
+    path('v2/historial/<int:person_id>/', views_v2.historial_v2, name='asignaciones_v2_historial'),
+    path('v2/eliminar/<int:asignation_id>/', views_v2.eliminar_v2, name='asignaciones_v2_eliminar'),
 ]
