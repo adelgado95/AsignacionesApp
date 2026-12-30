@@ -36,10 +36,18 @@ class ReportePermisosTests(TestCase):
         self.assertIn('Carlos Inactivo', sheet)
         self.assertNotIn('Ana Activa', sheet)
 
+    def test_pdf(self):
+        resp = self.client.get('/admin/asignaciones/person/reporte-permisos/pdf/?estado=activos')
+        self.assertEqual((resp.status_code, resp['Content-Type']), (200, 'application/pdf'))
+        self.assertTrue(resp.content.startswith(b'%PDF'))
+        self.assertIn('permisos-varones-activos-', resp['Content-Disposition'])
+        self.assertContains(self.client.get('/admin/asignaciones/person/reporte-permisos/'), 'Exportar PDF')
+
     def test_requiere_admin(self):
         self.client.logout()
-        resp = self.client.get('/admin/asignaciones/person/reporte-permisos/excel/')
-        self.assertEqual(resp.status_code, 302)  # al login del admin
+        for fmt in ('excel', 'pdf'):
+            resp = self.client.get(f'/admin/asignaciones/person/reporte-permisos/{fmt}/')
+            self.assertEqual(resp.status_code, 302)  # al login del admin
 
     def test_boton_en_la_lista(self):
         resp = self.client.get('/admin/asignaciones/person/')

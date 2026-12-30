@@ -75,6 +75,8 @@ class PersonAdmin(admin.ModelAdmin):
                  name=f'{base}_reporte_permisos'),
             path('reporte-permisos/excel/', self.admin_site.admin_view(self.reporte_permisos_excel),
                  name=f'{base}_reporte_permisos_excel'),
+            path('reporte-permisos/pdf/', self.admin_site.admin_view(self.reporte_permisos_pdf),
+                 name=f'{base}_reporte_permisos_pdf'),
         ] + super().get_urls()
 
     @staticmethod
@@ -83,7 +85,7 @@ class PersonAdmin(admin.ModelAdmin):
         return estado if estado in reporte_permisos.ESTADOS else 'todos'
 
     def reporte_permisos(self, request):
-        """Tabla de permisos de los varones, activos e inactivos, con botón para exportar a Excel."""
+        """Tabla de permisos de los varones, activos e inactivos, con botones para exportar a Excel y PDF."""
         if not self.has_view_permission(request):
             raise PermissionDenied
         estado = self._estado(request)
@@ -101,6 +103,7 @@ class PersonAdmin(admin.ModelAdmin):
             'estado': estado,
             'estados': reporte_permisos.ESTADOS.items(),
             'excel_url': f"{reverse(base + '_reporte_permisos_excel')}?estado={estado}",
+            'pdf_url': f"{reverse(base + '_reporte_permisos_pdf')}?estado={estado}",
             'changelist_url': reverse(base + '_changelist'),
         }
         return TemplateResponse(request, 'admin/asignaciones/person/reporte_permisos.html', context)
@@ -115,6 +118,15 @@ class PersonAdmin(admin.ModelAdmin):
             reporte_permisos.render_xlsx(rows, titulo),
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             headers={'Content-Disposition': f'attachment; filename="{reporte_permisos.nombre_archivo(estado)}"'})
+
+    def reporte_permisos_pdf(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        estado = self._estado(request)
+        rows = reporte_permisos.filas(reporte_permisos.varones(estado))
+        return HttpResponse(
+            reporte_permisos.render_pdf(rows, estado), content_type='application/pdf',
+            headers={'Content-Disposition': f'inline; filename="{reporte_permisos.nombre_archivo(estado, "pdf")}"'})
 
 
 admin.site.register(Person, PersonAdmin)

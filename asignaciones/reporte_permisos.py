@@ -1,12 +1,16 @@
-"""Reporte de permisos de los varones (activos e inactivos): tabla en el admin y exportación a Excel (.xlsx).
+"""Reporte de permisos de los varones (activos e inactivos): tabla en el admin y exportación a Excel (.xlsx) y PDF.
 
 El .xlsx se arma a mano (zip + XML), solo librería estándar, igual que el Word de privilegios: no hace falta openpyxl.
+El PDF usa WeasyPrint (como el de privilegios), importado solo al exportar.
 "Activo" = `Person.visible`.
 """
 import datetime as dt
 import io
 import zipfile
 from xml.sax.saxutils import escape
+
+from django.conf import settings
+from django.template.loader import render_to_string
 
 from .models import PERMISO_CHOICES, Person
 
@@ -183,6 +187,24 @@ def render_xlsx(rows, titulo):
     return buf.getvalue()
 
 
-def nombre_archivo(estado):
+def nombre_archivo(estado, ext='xlsx'):
     sufijo = '' if estado == 'todos' else f'-{estado}'
-    return f'permisos-varones{sufijo}-{dt.date.today():%Y%m%d}.xlsx'
+    return f'permisos-varones{sufijo}-{dt.date.today():%Y%m%d}.{ext}'
+
+
+# --- PDF ---------------------------------------------------------------------------------------------------
+
+def render_pdf(rows, estado):
+    """Filas de `filas()` -> bytes del PDF (carta horizontal; varias hojas si hace falta, con el encabezado repetido)."""
+    from weasyprint import HTML  # se carga al exportar: ocupa ~30 MB que el API no necesita
+    html = render_to_string('asignaciones/permisos_pdf.html', {
+        'congregacion': getattr(settings, 'CONGREGACION', ''),
+        'estado': ESTADOS[estado],
+        'rows': rows,
+        'permisos': [label for _, label in PERMISO_CHOICES],
+        'totales': totales(rows),
+        'activos': sum(r['activo'] for r in rows),
+        'inactivos': sum(not r['activo'] for r in rows),
+        'generado': dt.date.today().strftime('%d/%m/%Y'),
+    })
+    return HTML(string=html).write_pdf()

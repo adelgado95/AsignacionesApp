@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Permisos de varones</title>
+<style>
+  @page {
+    size: Letter landscape; margin: 0.5in 0.5in 0.6in;
+    @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5pt "DejaVu Sans", Arial, sans-serif; color: #777; }
+    @bottom-left { content: "Generado el {{ generado }}"; font: 7.5pt "DejaVu Sans", Arial, sans-serif; color: #777; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.5pt; color: #222; margin: 0; }
+  header { margin-bottom: 0.15in; }
+  .congregacion { font-size: 9pt; color: #555; margin: 0 0 2pt; }
+  h1 { font-size: 17pt; margin: 0; color: #1d4c55; }
+  .resumen { font-size: 10pt; margin: 3pt 0 0; color: #333; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }   /* repeat the header on every page */
+  tfoot { display: table-row-group; }      /* totals only once, at the end */
+  tr { page-break-inside: avoid; }
+  th { background: #387C88; color: #fff; font-weight: bold; padding: 4pt 3pt; font-size: 7.5pt; text-align: center;
+       border: 0.5pt solid #2d6670; }
+  th.nombre { text-align: left; }
+  td { padding: 3pt; border: 0.5pt solid #c8d3d6; text-align: center; vertical-align: middle; }
+  td.nombre { text-align: left; }
+  tbody tr:nth-child(even) td { background: #f3f7f8; }
+  td.si { background: #e6f4ea !important; color: #1d6b3a; font-weight: bold; }
+  tr.inactivo td { color: #888; }
+  .estado { font-size: 7pt; font-weight: bold; padding: 1pt 4pt; border-radius: 3pt; color: #fff; background: #2e8b57; }
+  tr.inactivo .estado { background: #999; }
+  tfoot td { background: #e9eef0; font-weight: bold; border-top: 1.2pt solid #387C88; }
+</style>
+</head>
+<body>
+<header>
+  {% if congregacion %}<p class="congregacion">{{ congregacion }}</p>{% endif %}
+  <h1>Permisos de varones</h1>
+  <p class="resumen">{{ estado }}: {{ rows|length }} varones · {{ activos }} activo{{ activos|pluralize }} · {{ inactivos }} inactivo{{ inactivos|pluralize }}</p>
+</header>
+<table>
+  <thead>
+    <tr>
+      <th class="nombre">Nombre</th>
+      <th>Rol</th>
+      <th>Estado</th>
+      {% for p in permisos %}<th>{{ p }}</th>{% endfor %}
+      <th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr{% if not r.activo %} class="inactivo"{% endif %}>
+      <td class="nombre">{{ r.nombre }}</td>
+      <td>{{ r.rol }}</td>
+      <td><span class="estado">{% if r.activo %}Activo{% else %}Inactivo{% endif %}</span></td>
+      {% for tiene in r.permisos %}<td{% if tiene %} class="si"{% endif %}>{% if tiene %}✓{% endif %}</td>{% endfor %}
+      <td><strong>{{ r.total }}</strong></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="{{ permisos|length|add:4 }}">No hay varones con este filtro.</td></tr>
+    {% endfor %}
+  </tbody>
+  {% if rows %}
+  <tfoot>
+    <tr>
+      <td class="nombre" colspan="3">Total por permiso</td>
+      {% for t in totales %}<td>{{ t }}</td>{% endfor %}
+      <td></td>
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>
+</body>
+</html>
