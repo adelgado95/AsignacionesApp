@@ -1,0 +1,75 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumb float-sm-right">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Inicio</a></li>
+  <li class="breadcrumb-item"><a href="{{ changelist_url }}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+  <li class="breadcrumb-item active">Reporte de permisos</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<div class="col-12">
+  <form method="get" class="card card-body py-3 mb-3">
+    <div class="d-flex flex-wrap align-items-end" style="gap:.75rem">
+      <div>
+        <label for="f-estado" class="mb-1">Estado</label>
+        <select name="estado" id="f-estado" class="form-control" onchange="this.form.submit()">
+          {% for valor, nombre in estados %}<option value="{{ valor }}"{% if valor == estado %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="text-muted pb-2">
+        {{ rows|length }} varones · {{ activos }} activo{{ activos|pluralize }} · {{ inactivos }} inactivo{{ inactivos|pluralize }}
+      </div>
+      <a href="{{ excel_url }}" class="btn btn-success ml-md-auto">Exportar a Excel</a>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-body p-0 table-responsive" style="max-height:75vh">
+      <table class="table table-sm table-hover table-bordered mb-0 reporte-permisos">
+        <thead>
+          <tr>
+            <th class="text-left">Nombre</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Usuario</th>
+            {% for p in permisos %}<th>{{ p }}</th>{% endfor %}
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr class="{% if not r.activo %}inactivo{% endif %}">
+            <td class="text-left"><a href="{% url 'admin:asignaciones_person_change' r.id %}">{{ r.nombre }}</a></td>
+            <td>{{ r.rol }}</td>
+            <td>{% if r.activo %}<span class="badge badge-success">Activo</span>{% else %}<span class="badge badge-secondary">Inactivo</span>{% endif %}</td>
+            <td>{{ r.usuario|default:"—" }}</td>
+            {% for tiene in r.permisos %}<td class="{% if tiene %}si{% endif %}">{% if tiene %}✓{% endif %}</td>{% endfor %}
+            <td><strong>{{ r.total }}</strong></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="{{ permisos|length|add:5 }}" class="text-center text-muted py-4">No hay varones con este filtro.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if rows %}
+        <tfoot>
+          <tr>
+            <th class="text-left" colspan="4">Total por permiso</th>
+            {% for t in totales %}<th>{{ t }}</th>{% endfor %}
+            <th></th>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+</div>
+<style>
+  .reporte-permisos th, .reporte-permisos td { text-align: center; vertical-align: middle; white-space: nowrap; }
+  .reporte-permisos thead th { position: sticky; top: 0; background: #387C88; color: #fff; z-index: 1; }
+  .reporte-permisos tfoot th { position: sticky; bottom: 0; background: #f3f7f8; }
+  .reporte-permisos td.si { background: #e6f4ea; color: #1d6b3a; font-weight: 700; }
+  .reporte-permisos tr.inactivo td { color: #888; }
+</style>
+{% endblock %}

@@ -1,10 +1,14 @@
 from django.contrib import admin
-from django.urls import path
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
 from django.shortcuts import render, redirect
 from django.utils.html import format_html
 from django import forms
 from .models import Person, AsignationType, Asignation, PERMISO_CHOICES
 from .forms import AsignationForm
+from . import reporte_permisos
 
 class AsignationAdmin(admin.ModelAdmin):
     list_display = ('person', 'asignation_type', 'asignation_date', 'helper', 'tiempo_display')
@@ -61,6 +65,56 @@ class PersonAdmin(admin.ModelAdmin):
     autocomplete_fields = ('user',)
     list_filter = ('rol', 'gender', 'visible')
     search_fields = ('name', 'user__username')
+    change_list_template = 'admin/asignaciones/person/change_list.html'
+
+    # --- Reporte de permisos (varones) ----------------------------------------------------------------------
+    def get_urls(self):
+        base = f'{self.opts.app_label}_{self.opts.model_name}'
+        return [
+            path('reporte-permisos/', self.admin_site.admin_view(self.reporte_permisos),
+                 name=f'{base}_reporte_permisos'),
+            path('reporte-permisos/excel/', self.admin_site.admin_view(self.reporte_permisos_excel),
+                 name=f'{base}_reporte_permisos_excel'),
+        ] + super().get_urls()
+
+    @staticmethod
+    def _estado(request):
+        estado = request.GET.get('estado', 'todos')
+        return estado if estado in reporte_permisos.ESTADOS else 'todos'
+
+    def reporte_permisos(self, request):
+        """Tabla de permisos de los varones, activos e inactivos, con botón para exportar a Excel."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        estado = self._estado(request)
+        rows = reporte_permisos.filas(reporte_permisos.varones(estado))
+        base = f'admin:{self.opts.app_label}_{self.opts.model_name}'
+        context = {
+            **self.admin_site.each_context(request),
+            'opts': self.opts,
+            'title': 'Reporte de permisos (varones)',
+            'rows': rows,
+            'permisos': [label for _, label in reporte_permisos.PERMISO_CHOICES],
+            'totales': reporte_permisos.totales(rows),
+            'activos': sum(r['activo'] for r in rows),
+            'inactivos': sum(not r['activo'] for r in rows),
+            'estado': estado,
+            'estados': reporte_permisos.ESTADOS.items(),
+            'excel_url': f"{reverse(base + '_reporte_permisos_excel')}?estado={estado}",
+            'changelist_url': reverse(base + '_changelist'),
+        }
+        return TemplateResponse(request, 'admin/asignaciones/person/reporte_permisos.html', context)
+
+    def reporte_permisos_excel(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        estado = self._estado(request)
+        rows = reporte_permisos.filas(reporte_permisos.varones(estado))
+        titulo = f'Permisos de varones ({reporte_permisos.ESTADOS[estado].lower()})'
+        return HttpResponse(
+            reporte_permisos.render_xlsx(rows, titulo),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={'Content-Disposition': f'attachment; filename="{reporte_permisos.nombre_archivo(estado)}"'})
 
 
 admin.site.register(Person, PersonAdmin)
