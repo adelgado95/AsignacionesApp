@@ -118,7 +118,7 @@ manage migrate --noinput
 manage collectstatic --noinput | tail -1
 
 # 6) Service ---------------------------------------------------------------------------------------
-GUNICORN_ARGS="app.wsgi:application --bind $BIND:$PORT --workers 3 --timeout 60"
+GUNICORN_ARGS="app.wsgi:application --bind $BIND:$PORT --workers 1 --threads 4 --timeout 60"
 GUNICORN="$APP_DIR/.venv/bin/gunicorn $GUNICORN_ARGS"
 if [ "$SERVICE" -eq 1 ]; then
   log "Instalando el servicio systemd '$SERVICE_NAME' (usuario $RUN_USER)"

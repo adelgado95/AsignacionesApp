@@ -9,8 +9,6 @@ from django.shortcuts import render, get_object_or_404, redirect
 from .models import Asignation
 from .forms import AsignationForm, save_default_date_to_file, load_default_date_from_file
 from django.template.loader import render_to_string
-from weasyprint import HTML, CSS
-from pdf2image import convert_from_bytes
 from io import BytesIO
 
 
@@ -133,6 +131,8 @@ def s89_pdf_view(request, asignation_id):
     - /s89/?id=5              -> single asignation
     - /s89/?ids=1,2,3        -> multiple asignations
     """
+    from weasyprint import HTML, CSS
+    from pdf2image import convert_from_bytes
     asignation = [get_object_or_404(Asignation, id=asignation_id)][0]
     print(asignation.__dict__)
 
@@ -170,6 +170,7 @@ def s89_pdf_view(request, asignation_id):
     return response
 
 def s89_pdf_grid_view(request, year, month):
+    from weasyprint import HTML, CSS
     asignations = Asignation.objects.filter(
         asignation_date__year=year,
         asignation_date__month=month
@@ -209,6 +210,7 @@ def asignation_edit(request, asignation_id):
     return render(request, 'asignation_edit.html', context)
 
 def asignation_pdf_by_month(request):
+    from weasyprint import HTML, CSS
     month = request.GET.get('month')
     year = request.GET.get('year')
 

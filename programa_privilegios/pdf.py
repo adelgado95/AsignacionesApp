@@ -3,7 +3,6 @@ import datetime as dt
 
 from django.conf import settings
 from django.template.loader import render_to_string
-from weasyprint import HTML
 
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
          'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
@@ -43,6 +42,8 @@ def week_range_label(monday: dt.date) -> str:
 
 def render_pdf(programas, periodo: str) -> bytes:
     """`programas`: ProgramaPrivilegio rows (Thursday and Saturday) -> PDF bytes, ascending by date."""
+    from weasyprint import HTML  # se carga al exportar: ocupa ~30 MB que el API no necesita
+
     programas = sorted(programas, key=lambda p: p.fecha)
     filas, semana_anterior = [], None
     for p in programas:
