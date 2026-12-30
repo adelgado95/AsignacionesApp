@@ -4,9 +4,11 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 
+from . import reporte_inasistencias
 from .docx_export import render_docx
 from .models import ProgramaPrivilegio, Sustitucion
 from .pdf import MESES, DemasiadasFilas, render_pdf, week_range_label, week_start
@@ -130,7 +132,61 @@ class ProgramaPrivilegioAdmin(admin.ModelAdmin):
         return [
             path('export-pdf/', self.admin_site.admin_view(self.export_pdf), name=f'{base}_export_pdf'),
             path('export-word/', self.admin_site.admin_view(self.export_word), name=f'{base}_export_word'),
+            path('reporte-inasistencias/', self.admin_site.admin_view(self.reporte_inasistencias),
+                 name=f'{base}_reporte_inasistencias'),
+            path('reporte-inasistencias/excel/', self.admin_site.admin_view(self.reporte_inasistencias_excel),
+                 name=f'{base}_reporte_inasistencias_excel'),
+            path('reporte-inasistencias/pdf/', self.admin_site.admin_view(self.reporte_inasistencias_pdf),
+                 name=f'{base}_reporte_inasistencias_pdf'),
         ] + super().get_urls()
+
+    # --- Reporte de inasistencias -------------------------------------------------------------------------
+    def reporte_inasistencias(self, request):
+        """Quién ha faltado más a sus privilegios (asistió = False), de más a menos, con exportación a Excel/PDF."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        desde, hasta = reporte_inasistencias.parse_periodo(request.GET)
+        rows = reporte_inasistencias.filas(desde, hasta)
+        base = f'admin:{self.opts.app_label}_{self.opts.model_name}'
+        query = request.GET.urlencode()
+        context = {
+            **self.admin_site.each_context(request),
+            'opts': self.opts,
+            'title': 'Reporte de inasistencias a privilegios',
+            'rows': rows,
+            'resumen': reporte_inasistencias.resumen(rows),
+            'desde': desde.isoformat() if desde else '',
+            'hasta': hasta.isoformat() if hasta else '',
+            'periodo': reporte_inasistencias.periodo_texto(desde, hasta),
+            'excel_url': f"{reverse(base + '_reporte_inasistencias_excel')}?{query}",
+            'pdf_url': f"{reverse(base + '_reporte_inasistencias_pdf')}?{query}",
+            'clear_url': reverse(base + '_reporte_inasistencias'),
+            'changelist_url': reverse(base + '_changelist'),
+        }
+        return TemplateResponse(request, 'admin/programa_privilegios/programaprivilegio/reporte_inasistencias.html', context)
+
+    def reporte_inasistencias_excel(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        desde, hasta = reporte_inasistencias.parse_periodo(request.GET)
+        rows = reporte_inasistencias.filas(desde, hasta)
+        titulo = f'Inasistencias a privilegios ({reporte_inasistencias.periodo_texto(desde, hasta)})'
+        return HttpResponse(
+            reporte_inasistencias.render_xlsx(rows, titulo),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={'Content-Disposition':
+                     f'attachment; filename="{reporte_inasistencias.nombre_archivo(desde, hasta, "xlsx")}"'})
+
+    def reporte_inasistencias_pdf(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        desde, hasta = reporte_inasistencias.parse_periodo(request.GET)
+        rows = reporte_inasistencias.filas(desde, hasta)
+        return HttpResponse(
+            reporte_inasistencias.render_pdf(rows, reporte_inasistencias.periodo_texto(desde, hasta)),
+            content_type='application/pdf',
+            headers={'Content-Disposition':
+                     f'inline; filename="{reporte_inasistencias.nombre_archivo(desde, hasta, "pdf")}"'})
 
     def export_word(self, request):
         """El mismo programa filtrado que el PDF, en Word (sin límite de una hoja)."""

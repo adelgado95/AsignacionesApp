@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inasistencias a privilegios</title>
+<style>
+  @page {
+    size: Letter landscape; margin: 0.5in 0.5in 0.6in;
+    @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5pt "DejaVu Sans", Arial, sans-serif; color: #777; }
+    @bottom-left { content: "Generado el {{ generado }}"; font: 7.5pt "DejaVu Sans", Arial, sans-serif; color: #777; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.5pt; color: #222; margin: 0; }
+  header { margin-bottom: 0.15in; }
+  .congregacion { font-size: 9pt; color: #555; margin: 0 0 2pt; }
+  h1 { font-size: 17pt; margin: 0; color: #1d4c55; }
+  .resumen { font-size: 10pt; margin: 3pt 0 0; color: #333; }
+  .nota { font-size: 7.5pt; color: #777; margin: 2pt 0 0; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th { background: #387C88; color: #fff; font-weight: bold; padding: 4pt 3pt; font-size: 7.5pt; text-align: center;
+       border: 0.5pt solid #2d6670; }
+  td { padding: 3pt; border: 0.5pt solid #c8d3d6; text-align: center; vertical-align: middle; }
+  .izq { text-align: left; }
+  tbody tr:nth-child(even) td { background: #f3f7f8; }
+  td.falta { background: #fdecea !important; color: #942824; font-weight: bold; }
+  td.falto-en { font-size: 7.5pt; width: 22%; }
+  tr.inactivo td { color: #888; }
+</style>
+</head>
+<body>
+<header>
+  {% if congregacion %}<p class="congregacion">{{ congregacion }}</p>{% endif %}
+  <h1>Inasistencias a privilegios</h1>
+  <p class="resumen">Periodo: {{ periodo }} · {{ resumen.con_faltas }} de {{ resumen.personas }} personas con faltas · {{ resumen.faltas }} falta{{ resumen.faltas|pluralize }} en total</p>
+  <p class="nota">Ordenado de más a menos faltas. Solo cuenta asistió y no asistió (los pendientes no se incluyen); Total = asistió + no asistió.</p>
+</header>
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th class="izq">Persona</th><th>Rol</th><th>Total</th><th>Asistió</th><th>No asistió</th>
+      <th>% faltas</th><th>Última falta</th><th class="izq">Faltó en</th><th>Sustituyó</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr{% if not r.activo %} class="inactivo"{% endif %}>
+      <td>{{ r.puesto }}</td>
+      <td class="izq">{{ r.nombre }}{% if not r.activo %} (inactivo){% endif %}</td>
+      <td>{{ r.rol }}</td>
+      <td>{{ r.total }}</td>
+      <td>{{ r.asistio }}</td>
+      <td{% if r.faltas %} class="falta"{% endif %}>{{ r.faltas }}</td>
+      <td>{{ r.porcentaje }}%</td>
+      <td>{{ r.ultima_falta|date:"d/m/Y"|default:"—" }}</td>
+      <td class="izq falto-en">{{ r.falto_en|default:"—" }}</td>
+      <td>{{ r.sustituyo }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="10">No hay privilegios marcados (asistió / no asistió) en este periodo.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</body>
+</html>

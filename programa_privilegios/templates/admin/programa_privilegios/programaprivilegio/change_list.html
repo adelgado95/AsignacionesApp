@@ -35,6 +35,7 @@
         <a href="{{ toolbar.clear_url }}" class="btn btn-outline-secondary">Limpiar</a>
         <button type="submit" class="btn btn-success ml-md-auto" formaction="{{ toolbar.export_url }}" formtarget="_blank">Exportar PDF</button>
         <button type="submit" class="btn btn-outline-success" formaction="{{ toolbar.export_word_url }}">Exportar Word</button>
+        <a href="{% url 'admin:programa_privilegios_programaprivilegio_reporte_inasistencias' %}" class="btn btn-outline-info">Reporte de inasistencias</a>
       </div>
     </div>
     <small class="text-muted">PDF en una hoja carta, o Word (carta horizontal, sin límite de filas), con las reuniones de entre semana y de sábado, ordenado por fecha: <strong>{{ toolbar.periodo }}</strong>. Marca uno o varios meses y pulsa Filtrar; al cambiar meses o año, la semana se limpia.</small>

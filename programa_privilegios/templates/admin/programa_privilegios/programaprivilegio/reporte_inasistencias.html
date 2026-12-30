@@ -1,0 +1,82 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumb float-sm-right">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Inicio</a></li>
+  <li class="breadcrumb-item"><a href="{{ changelist_url }}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+  <li class="breadcrumb-item active">Reporte de inasistencias</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<div class="col-12">
+  <form method="get" class="card card-body py-3 mb-3">
+    <div class="d-flex flex-wrap align-items-end" style="gap:.75rem">
+      <div>
+        <label for="f-desde" class="mb-1">Desde</label>
+        <input type="date" name="desde" id="f-desde" value="{{ desde }}" class="form-control">
+      </div>
+      <div>
+        <label for="f-hasta" class="mb-1">Hasta</label>
+        <input type="date" name="hasta" id="f-hasta" value="{{ hasta }}" class="form-control">
+      </div>
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+      <a href="{{ clear_url }}" class="btn btn-outline-secondary">Limpiar</a>
+      <a href="{{ excel_url }}" class="btn btn-success ml-md-auto">Exportar a Excel</a>
+      <a href="{{ pdf_url }}" class="btn btn-outline-danger" target="_blank" rel="noopener">Exportar PDF</a>
+    </div>
+    <small class="text-muted mt-2">
+      Periodo: <strong>{{ periodo }}</strong> · {{ resumen.personas }} personas · {{ resumen.con_faltas }} con faltas ·
+      {{ resumen.faltas }} falta{{ resumen.faltas|pluralize }} de {{ resumen.marcados }} privilegios marcados.
+      Solo cuenta <em>asistió</em> y <em>no asistió</em>; los pendientes (sin marcar) no se incluyen.
+      Total = asistió + no asistió; el % de faltas es sobre ese total.
+    </small>
+  </form>
+
+  <div class="card">
+    <div class="card-body p-0 table-responsive" style="max-height:75vh">
+      <table class="table table-sm table-hover table-bordered mb-0 reporte-inasistencias">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="text-left">Persona</th>
+            <th>Rol</th>
+            <th>Total</th>
+            <th>Asistió</th>
+            <th>No asistió</th>
+            <th>% faltas</th>
+            <th>Última falta</th>
+            <th class="text-left">Faltó en</th>
+            <th>Sustituyó</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr class="{% if not r.activo %}inactivo{% endif %}">
+            <td>{{ r.puesto }}</td>
+            <td class="text-left">{{ r.nombre }}{% if not r.activo %} <span class="badge badge-secondary">Inactivo</span>{% endif %}</td>
+            <td>{{ r.rol }}</td>
+            <td>{{ r.total }}</td>
+            <td>{{ r.asistio }}</td>
+            <td class="{% if r.faltas %}falta{% endif %}">{{ r.faltas }}</td>
+            <td>{{ r.porcentaje }}%</td>
+            <td>{{ r.ultima_falta|date:"d/m/Y"|default:"—" }}</td>
+            <td class="text-left falto-en">{{ r.falto_en|default:"—" }}</td>
+            <td>{{ r.sustituyo }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10" class="text-center text-muted py-4">No hay privilegios marcados (asistió / no asistió) en este periodo.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<style>
+  .reporte-inasistencias th, .reporte-inasistencias td { text-align: center; vertical-align: middle; white-space: nowrap; }
+  .reporte-inasistencias thead th { position: sticky; top: 0; background: #387C88; color: #fff; z-index: 1; }
+  .reporte-inasistencias td.falta { background: #fdecea; color: #942824; font-weight: 700; }
+  .reporte-inasistencias td.falto-en { white-space: normal; min-width: 220px; font-size: .9em; }
+  .reporte-inasistencias tr.inactivo td { color: #888; }
+</style>
+{% endblock %}
