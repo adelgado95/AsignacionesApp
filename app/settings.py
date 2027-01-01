@@ -151,6 +151,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 JAZZMIN_SETTINGS = {
     # title of the window (Will default to current_admin_site.site_title if absent or None)
     "site_title": "Library Admin",
+    # Paleta clara de la app móvil (constants/Colors.ts); el admin no tiene modo oscuro: asignaciones/static/asignaciones/admin_palette.css
+    "custom_css": "asignaciones/admin_palette.css",
     "topmenu_links": [
         # App with dropdown menu to all its models pages (Permissions checked against models)
         {"app": "asignaciones"},
@@ -168,8 +170,24 @@ JAZZMIN_SETTINGS = {
             "name": "Por estudiante", 
             "url": "asignation_matrix_by_day", 
             "icon": "fas fa-comments",
+        },{
+            "name": "Reporte de asignaciones",
+            "url": "admin:asignaciones_asignation_reporte",
+            "icon": "fas fa-table",
+            "permissions": ["asignaciones.view_asignation"],
+        },{
+            "name": "Reporte de permisos (varones)",
+            "url": "admin:asignaciones_person_reporte_permisos",
+            "icon": "fas fa-user-shield",
+            "permissions": ["asignaciones.view_person"],
         }
         ],
+        "programa_privilegios": [{
+            "name": "Reporte de inasistencias",
+            "url": "admin:programa_privilegios_programaprivilegio_reporte_inasistencias",
+            "icon": "fas fa-user-times",
+            "permissions": ["programa_privilegios.view_programaprivilegio"],
+        }],
     }
 }
 

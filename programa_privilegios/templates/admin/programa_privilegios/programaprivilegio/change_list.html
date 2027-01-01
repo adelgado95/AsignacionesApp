@@ -45,9 +45,9 @@
   .meses-select { position: relative; }
   .meses-select summary.form-control { cursor: pointer; list-style: none; user-select: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meses-select summary.form-control::-webkit-details-marker { display: none; }
-  .meses-select summary.form-control::after { content: "\25BE"; float: right; color: #6c757d; }
+  .meses-select summary.form-control::after { content: "\25BE"; float: right; color: var(--pm-secondary); }
   .meses-panel { position: absolute; z-index: 1050; top: 100%; left: 0; min-width: 100%; margin-top: 2px; padding: .5rem .75rem;
-                 background: #fff; border: 1px solid #ced4da; border-radius: .25rem; box-shadow: 0 4px 12px rgba(0,0,0,.15);
+                 background: var(--pm-surface); border: 1px solid var(--pm-field); border-radius: .25rem; box-shadow: 0 4px 12px rgba(0,0,0,.25);
                  columns: 2; column-gap: 1.25rem; white-space: nowrap; }
   .meses-item { display: block; margin: 0 0 .25rem; font-weight: normal; cursor: pointer; }
   .meses-panel a { column-span: all; }

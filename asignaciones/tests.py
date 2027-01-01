@@ -163,3 +163,129 @@ class AsignacionesV2Tests(TestCase):
         self.assertTrue(resp['Location'].startswith('/asignaciones/v2/'))
         resp = self.client.post('/asignaciones/monthly/importar-csv/', {'month': 12, 'year': 2026})
         self.assertTrue(resp['Location'].startswith('/asignaciones/monthly/'))
+
+
+class ReporteAsignacionesTests(TestCase):
+    """Reporte de asignaciones del admin: semana, sección, número, parte, detalle y asignado a, con filtro de meses y año."""
+
+    URL = '/admin/asignaciones/asignation/reporte-asignaciones/'
+
+    def setUp(self):
+        import datetime as dt
+        from vymc.models import ParteVyMC, SemanaVyMC
+        from .models import Asignation, AsignationType
+        self.admin = get_user_model().objects.create_superuser('jefe2', password='pw12345!')
+        self.client.force_login(self.admin)
+        mk = lambda n, g='F': Person.objects.create(name=n, gender=g)
+        nora, raquel, mario, ana = mk('Nora Salinas'), mk('Raquel Obando'), mk('Mario Machado', 'M'), mk('Ana Sola')
+        conv = AsignationType.objects.create(type_name='EMPIECE CONVERSACIONES')
+        lect = AsignationType.objects.create(type_name='LECTURA DE LA BIBLIA')
+        disc = AsignationType.objects.create(type_name='DISCURSO')
+        # Semana con programa de VyMC cargado (9–15 de noviembre de 2026)
+        semana = SemanaVyMC.objects.create(fecha_inicio=dt.date(2026, 11, 9), lectura_semanal='JEREMÍAS 51, 52')
+        ParteVyMC.objects.create(semana=semana, numero=3, seccion='tesoros', titulo='Lectura de la Biblia', minutos=4, asignada=True)
+        ParteVyMC.objects.create(semana=semana, numero=4, seccion='maestros', asignada=True, minutos=3,
+                                 titulo='Empecemos conversaciones. De casa en casa. Ofrece un curso bíblico (lmd lección 3 punto 3)')
+        ParteVyMC.objects.create(semana=semana, numero=6, seccion='maestros', asignada=True, minutos=5,
+                                 titulo='¿Qué dirías? Análisis con el auditorio. De casa en casa. ¿Qué texto mostrarías?')
+        d12 = dt.date(2026, 11, 12)
+        Asignation.objects.create(person=mario, asignation_type=lect, asignation_number=3, asignation_date=d12)
+        Asignation.objects.create(person=nora, helper=raquel, asignation_type=conv, asignation_number=4, asignation_date=d12)
+        Asignation.objects.create(person=ana, asignation_type=disc, asignation_number=6, asignation_date=d12, room=2)
+        # Semana sin programa de VyMC (diciembre) y otras fechas para probar los filtros
+        Asignation.objects.create(person=nora, helper=raquel, asignation_type=conv, asignation_number=5,
+                                  asignation_date=dt.date(2026, 12, 3), notes='De casa en casa')
+        Asignation.objects.create(person=mario, asignation_type=lect, asignation_number=3, asignation_date=dt.date(2027, 1, 7))
+
+    def rows(self, query=''):
+        resp = self.client.get(self.URL + query)
+        self.assertEqual(resp.status_code, 200)
+        return resp.context['rows']
+
+    def test_columnas_con_programa_de_vymc(self):
+        r = self.rows('?filtrar=1&mes=11&anio=2026')
+        self.assertEqual([x['numero'] for x in r], [3, 4, 6])
+        lectura, conversaciones, quedirias = r
+        self.assertEqual(lectura['semana'], '9 – 15 de noviembre')
+        self.assertEqual((lectura['seccion'], lectura['parte'], lectura['detalle'], lectura['asignado']),
+                         ('Tesoros de la Biblia', 'Lectura de la Biblia', '', 'Mario Machado'))
+        self.assertEqual((conversaciones['seccion'], conversaciones['parte'], conversaciones['detalle'], conversaciones['asignado']),
+                         ('Seamos mejores maestros', 'Empecemos conversaciones',
+                          'De casa en casa. Ofrece un curso bíblico (lmd lección 3 punto 3)', 'Nora Salinas / Raquel Obando'))
+        self.assertEqual((quedirias['parte'], quedirias['detalle']), ('¿Qué dirías?', 'Análisis con el auditorio. De casa en casa. ¿Qué texto mostrarías?'))
+        self.assertTrue(quedirias['sala_auxiliar'] and not conversaciones['sala_auxiliar'])
+        self.assertTrue(all(x['con_programa'] for x in r))
+
+    def test_sin_programa_deduce_seccion_y_parte(self):
+        (fila,) = self.rows('?filtrar=1&mes=12&anio=2026')
+        self.assertEqual((fila['seccion'], fila['parte'], fila['detalle'], fila['con_programa']),
+                         ('Seamos mejores maestros', 'Empiece conversaciones', 'De casa en casa', False))
+        self.assertEqual(fila['semana'], '30 de noviembre – 6 de diciembre')
+
+    def test_meses_multiples_y_anio(self):
+        r = self.rows('?filtrar=1&mes=11&mes=12&anio=2026')
+        self.assertEqual(len(r), 4)
+        self.assertEqual([x['fecha'].month for x in r], [11, 11, 11, 12])
+        self.assertEqual(len(self.rows('?filtrar=1&mes=12&mes=1')), 2)                 # todos los años: dic 2026 y ene 2027
+        self.assertEqual(len(self.rows('?filtrar=1&anio=2026')), 4)                    # sin meses = todos los meses del año
+        self.assertEqual(len(self.rows('?filtrar=1')), 5)                              # sin filtros
+        self.assertEqual(self.rows('?filtrar=1&mes=2&anio=2026'), [])
+
+    def test_sin_parametros_muestra_el_mes_actual(self):
+        import datetime as dt
+        from django.utils import timezone
+        from .models import Asignation, AsignationType
+        hoy = timezone.localdate()
+        Asignation.objects.create(person=Person.objects.get(name='Ana Sola'), asignation_type=AsignationType.objects.get(type_name='DISCURSO'),
+                                  asignation_number=6, asignation_date=hoy)
+        r = self.rows()
+        self.assertTrue(r and all(x['fecha'].month == hoy.month and x['fecha'].year == hoy.year for x in r))
+
+    def test_nuevo_bloque_al_cambiar_de_semana(self):
+        r = self.rows('?filtrar=1&mes=11&mes=12&anio=2026')
+        self.assertEqual([x['nuevo_bloque'] for x in r], [False, False, False, True])
+
+    def test_pagina_y_boton(self):
+        resp = self.client.get(self.URL + '?filtrar=1&mes=11&anio=2026')
+        self.assertContains(resp, 'Nora Salinas / Raquel Obando')
+        self.assertContains(resp, 'name="mes"')
+        self.assertContains(resp, 'Ana Sola</a> <span class="badge badge-info">sala auxiliar</span>')  # el nombre va enlazado y con la etiqueta de sala
+        self.assertContains(resp, '3 asignaciones en 1 semana')
+        lista = self.client.get('/admin/asignaciones/asignation/')
+        self.assertContains(lista, 'Reporte de asignaciones')
+
+    def test_requiere_admin(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.URL).status_code, 302)
+
+    def test_excel_respeta_el_filtro(self):
+        import io, re, zipfile
+        resp = self.client.get(self.URL + 'excel/?filtrar=1&mes=11&mes=12&anio=2026')
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('spreadsheetml', resp['Content-Type'])
+        self.assertIn('asignaciones-2026-11-12.xlsx', resp['Content-Disposition'])
+        with zipfile.ZipFile(io.BytesIO(resp.content)) as z:
+            self.assertIsNone(z.testzip())
+            hoja = z.read('xl/worksheets/sheet1.xml').decode()
+            z.read('xl/styles.xml'), z.read('xl/workbook.xml')
+        textos = re.findall(r'<t[^>]*>([^<]*)</t>', hoja)
+        for esperado in ('Semana', 'Asignado a', 'Nora Salinas / Raquel Obando', 'Lectura de la Biblia', 'Empecemos conversaciones',
+                         '30 de noviembre – 6 de diciembre', 'Auxiliar', 'Principal'):
+            self.assertIn(esperado, textos)
+        self.assertEqual(hoja.count('<row '), 2 + 4)            # título, encabezado y 4 asignaciones (nov + dic de 2026)
+        self.assertNotIn('2027', ''.join(textos).replace('Reporte', ''))  # enero de 2027 queda fuera
+        self.assertIn('numFmtId="14"', zipfile.ZipFile(io.BytesIO(resp.content)).read('xl/styles.xml').decode())
+
+    def test_excel_vacio_avisa_y_vuelve_al_reporte(self):
+        resp = self.client.get(self.URL + 'excel/?filtrar=1&mes=2&anio=2026')
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('reporte-asignaciones/?filtrar=1', resp['Location'])
+
+    def test_boton_excel_lleva_el_filtro_actual(self):
+        resp = self.client.get(self.URL + '?filtrar=1&mes=11&mes=12&anio=2026')
+        self.assertContains(resp, 'Exportar a Excel')
+        self.assertContains(resp, 'reporte-asignaciones/excel/?filtrar=1&amp;mes=11&amp;mes=12&amp;anio=2026')
+
+    def test_excel_requiere_admin(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.URL + 'excel/').status_code, 302)

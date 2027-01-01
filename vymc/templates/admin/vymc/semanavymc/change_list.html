@@ -5,7 +5,7 @@
 <div class="col-12 mb-3">
   <form method="get" action="{{ word_mes.url }}" class="card card-body py-3">
     <div class="form-row align-items-end">
-      <div class="col-6 col-md-3 mb-2">
+      <div class="col-6 col-md-2 mb-2">
         <label for="w-mes" class="mb-1">Mes</label>
         <select name="mes" id="w-mes" class="form-control">
           {% for num, nombre in word_mes.meses %}<option value="{{ num }}"{% if num == word_mes.mes %} selected{% endif %}>{{ nombre|capfirst }}</option>{% endfor %}
@@ -17,9 +17,10 @@
           {% for a in word_mes.anios %}<option value="{{ a }}"{% if a == word_mes.anio %} selected{% endif %}>{{ a }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-12 col-md-4 mb-2">
+      <div class="col-12 mb-2 d-flex flex-wrap" style="gap:.5rem">
         <button type="submit" class="btn btn-success">Exportar mes a Word</button>
         <button type="submit" class="btn btn-outline-success" formaction="{{ word_mes.url_csv }}">Exportar mes a CSV (Excel)</button>
+        <a class="btn btn-primary" href="{{ word_mes.url_importar_epub }}">Importar desde EPUB</a>
       </div>
     </div>
     <small class="text-muted">Word: una página por semana (lunes a domingo) que toque el mes. CSV: una fila por elemento del programa, para Excel.</small>

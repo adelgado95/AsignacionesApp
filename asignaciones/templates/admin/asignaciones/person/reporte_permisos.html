@@ -68,9 +68,9 @@
 </div>
 <style>
   .reporte-permisos th, .reporte-permisos td { text-align: center; vertical-align: middle; white-space: nowrap; }
-  .reporte-permisos thead th { position: sticky; top: 0; background: #387C88; color: #fff; z-index: 1; }
-  .reporte-permisos tfoot th { position: sticky; bottom: 0; background: #f3f7f8; }
-  .reporte-permisos td.si { background: #e6f4ea; color: #1d6b3a; font-weight: 700; }
-  .reporte-permisos tr.inactivo td { color: #888; }
+  .reporte-permisos thead th { position: sticky; top: 0; background: var(--pm-primary); color: var(--pm-on-primary); z-index: 1; }
+  .reporte-permisos tfoot th { position: sticky; bottom: 0; background: var(--pm-field-disabled); }
+  .reporte-permisos td.si { background: var(--pm-success-soft); color: var(--pm-ok-text); font-weight: 700; }
+  .reporte-permisos tr.inactivo td { color: var(--pm-secondary); }
 </style>
 {% endblock %}

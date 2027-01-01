@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.template.response import TemplateResponse
@@ -8,12 +8,14 @@ from django.utils.html import format_html
 from django import forms
 from .models import Person, AsignationType, Asignation, PERMISO_CHOICES
 from .forms import AsignationForm
-from . import reporte_permisos
+from . import reporte_asignaciones, reporte_permisos
+from vymc.models import MESES
 
 class AsignationAdmin(admin.ModelAdmin):
     list_display = ('person', 'asignation_type', 'asignation_date', 'helper', 'tiempo_display')
     list_filter = ('asignation_date', 'asignation_type')
     search_fields = ('person__name', 'asignation_type__type_name', 'helper__name')  # Added required search_fields
+    change_list_template = 'admin/asignaciones/asignation/change_list.html'
 #    autocomplete_fields = ('person', 'helper', 'asignation_type')  # Now this won't cause errors
 
     @admin.display(description='Tiempo', ordering='tiempo')
@@ -40,8 +42,52 @@ class AsignationAdmin(admin.ModelAdmin):
         urls = super().get_urls()
         custom_urls = [
             path('asignations/', self.admin_site.admin_view(self.asignation_view), name='asignation-list'),
+            path('reporte-asignaciones/', self.admin_site.admin_view(self.reporte_asignaciones),
+                 name='asignaciones_asignation_reporte'),
+            path('reporte-asignaciones/excel/', self.admin_site.admin_view(self.reporte_asignaciones_excel),
+                 name='asignaciones_asignation_reporte_excel'),
         ]
         return custom_urls + urls
+
+    def reporte_asignaciones(self, request):
+        """Solo las asignaciones: semana, sección, número, parte, detalle y asignado a; filtro por meses (varios) y año."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        params = reporte_asignaciones.parse_params(request.GET)
+        rows = reporte_asignaciones.filas(params)
+        context = {
+            **self.admin_site.each_context(request),
+            'opts': self.opts,
+            'title': 'Reporte de asignaciones',
+            'rows': rows,
+            'meses': [(i + 1, nombre.capitalize(), (i + 1) in params['meses']) for i, nombre in enumerate(MESES)],
+            'meses_label': ', '.join(MESES[m - 1].capitalize() for m in params['meses']) or 'Todos',
+            'anios': reporte_asignaciones.anios_disponibles(),
+            'anio': params['anio'],
+            'periodo': reporte_asignaciones.periodo_label(params),
+            'semanas': len({r['semana'] for r in rows}),
+            'sin_programa': sum(not r['con_programa'] for r in rows),
+            'limpiar_url': reverse('admin:asignaciones_asignation_reporte') + '?filtrar=1',
+            # El Excel respeta el filtro de la pantalla; sin `filtrar` aplica el mismo mes y año por defecto.
+            'excel_url': reverse('admin:asignaciones_asignation_reporte_excel') + '?' + request.GET.urlencode(),
+            'changelist_url': reverse('admin:asignaciones_asignation_changelist'),
+        }
+        return TemplateResponse(request, 'admin/asignaciones/asignation/reporte_asignaciones.html', context)
+
+    def reporte_asignaciones_excel(self, request):
+        """El mismo reporte (mismos filtros) como .xlsx."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        params = reporte_asignaciones.parse_params(request.GET)
+        rows = reporte_asignaciones.filas(params)
+        if not rows:
+            messages.warning(request, 'No hay asignaciones con ese filtro: no se generó el Excel.')
+            return redirect(reverse('admin:asignaciones_asignation_reporte') + '?' + request.GET.urlencode())
+        titulo = f'Reporte de asignaciones: {reporte_asignaciones.periodo_label(params)}'
+        return HttpResponse(
+            reporte_asignaciones.render_xlsx(rows, titulo),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={'Content-Disposition': f'attachment; filename="{reporte_asignaciones.nombre_archivo(params)}"'})
 
     def asignation_link(self, obj):
         return format_html('<a href="{}">Manage Asignations</a>', '/admin/asignations/')

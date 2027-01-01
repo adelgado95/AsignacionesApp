@@ -1,0 +1,119 @@
+/* Tema del admin (Jazzmin / AdminLTE 3) con la paleta CLARA de la app móvil: asignacionesMobileApp/constants/Colors.ts (light).
+ * El admin no tiene modo oscuro (desactivado a propósito: no hay `dark_mode_theme` en JAZZMIN_UI_TWEAKS ni reglas
+ * prefers-color-scheme). Si cambia Colors.ts, cambian solo las variables de aquí abajo. */
+:root {
+  --pm-background: #F4F7FC;
+  --pm-surface: #FFFFFF;
+  --pm-text: #1F2A3D;
+  --pm-secondary: #5D6B82;
+  --pm-primary: #1F5EFF;
+  --pm-primary-hover: #1A4FD6;
+  --pm-primary-soft: rgba(31, 94, 255, .10);
+  --pm-icon: #6D7B93;
+  --pm-border: #E2E8F3;
+  --pm-field: #C9D2E3;
+  --pm-field-disabled: #F4F6FA;
+  --pm-success: #1E8E5A;
+  --pm-success-soft: rgba(30, 142, 90, .14);
+  --pm-warning: #C78513;
+  --pm-warning-soft: rgba(199, 133, 19, .16);
+  --pm-danger: #D64545;
+  --pm-danger-soft: rgba(214, 69, 69, .12);
+  --pm-on-primary: #FFFFFF;
+  --pm-ok-text: #17754A;
+  --pm-bad-text: #B83232;
+  --pm-warn-text: #8F5B00;
+  --pm-sidebar: #1F2A3D;          /* el texto oscuro de la app como fondo de la barra lateral */
+  --pm-sidebar-text: #C9D2E3;
+  --pm-shadow: 0 1px 3px rgba(31, 42, 61, .08);
+}
+/* ---- Base ------------------------------------------------------------------------------------------------------ */
+body, body .content-wrapper, body.login-page { background: var(--pm-background); color: var(--pm-text); }
+body .content-wrapper .content, body .content-header { color: var(--pm-text); }
+body .text-muted, body .help, body small.text-muted { color: var(--pm-secondary) !important; }
+body h1, body h2, body h3, body h4, body h5, body h6, body .card-title, body label { color: var(--pm-text); }
+input[type=checkbox], input[type=radio], progress { accent-color: var(--pm-primary); }
+body .content-wrapper a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.brand-link) { color: var(--pm-primary); }
+body .content-wrapper a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.brand-link):hover { color: var(--pm-primary-hover); }
+body .breadcrumb { background: transparent; }
+body .breadcrumb-item.active, body .breadcrumb-item + .breadcrumb-item::before { color: var(--pm-secondary); }
+
+/* ---- Barra superior, pie y menús ------------------------------------------------------------------------------- */
+body .main-header.navbar { background: var(--pm-surface); border-bottom: 1px solid var(--pm-border); }
+body .main-header .nav-link, body .main-header .navbar-nav .nav-link { color: var(--pm-secondary); }
+body .main-header .nav-link:hover, body .main-header .nav-link:focus { color: var(--pm-primary); }
+body .main-footer { background: var(--pm-surface); color: var(--pm-secondary); border-top: 1px solid var(--pm-border); }
+body .dropdown-menu { background: var(--pm-surface); border: 1px solid var(--pm-border); box-shadow: var(--pm-shadow); }
+body .dropdown-item { color: var(--pm-text); }
+body .dropdown-item:hover, body .dropdown-item:focus { background: var(--pm-primary-soft); color: var(--pm-primary); }
+body .dropdown-divider, body .dropdown-header { border-color: var(--pm-border); color: var(--pm-secondary); }
+body .content.border-bottom { border-color: var(--pm-border) !important; }
+
+/* ---- Barra lateral --------------------------------------------------------------------------------------------- */
+body .main-sidebar, body .main-sidebar.sidebar-dark-primary { background: var(--pm-sidebar); }
+body .main-sidebar .brand-link, body .main-sidebar .brand-text { color: #FFFFFF; border-color: rgba(255, 255, 255, .08); }
+body .main-sidebar .user-panel { border-color: rgba(255, 255, 255, .08); }
+body .main-sidebar .user-panel a, body .main-sidebar .user-panel .info a { color: #E8EDF7; }
+body .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link { color: var(--pm-sidebar-text); }
+body .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:hover, body .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:focus { background: rgba(255, 255, 255, .08); color: #FFFFFF; }
+body .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active,
+body .sidebar-dark-primary .nav-sidebar > .nav-item.menu-open > .nav-link.active { background: var(--pm-primary); color: var(--pm-on-primary); box-shadow: none; }
+body .sidebar-dark-primary .nav-header { color: var(--pm-icon); }
+
+/* ---- Tarjetas, tablas y formularios ---------------------------------------------------------------------------- */
+body .card, body .modal-content, body .module { background: var(--pm-surface); color: var(--pm-text); border-color: var(--pm-border); box-shadow: var(--pm-shadow); }
+body .card-header, body .card-footer { background: transparent; border-color: var(--pm-border); }
+body .table, body .table td, body .table th { color: var(--pm-text); }
+body .table td, body .table th, body .table thead th, body .table tfoot th { border-color: var(--pm-border); }
+body .table-striped tbody tr:nth-of-type(odd) { background: var(--pm-field-disabled); }
+body .table-hover tbody tr:hover { background: var(--pm-primary-soft); color: var(--pm-text); }
+body .form-control, body .custom-select, body select, body textarea,
+body input[type=text], body input[type=number], body input[type=email], body input[type=password], body input[type=search], body input[type=date], body input[type=time] {
+  background-color: var(--pm-surface); color: var(--pm-text); border-color: var(--pm-field);
+}
+body .form-control:focus, body .custom-select:focus, body select:focus, body textarea:focus, body input:focus {
+  border-color: var(--pm-primary); box-shadow: 0 0 0 .2rem var(--pm-primary-soft); outline: 0;
+}
+body .form-control:disabled, body .form-control[readonly], body input:disabled, body select:disabled, body textarea:disabled { background-color: var(--pm-field-disabled); }
+body .custom-control-input:checked ~ .custom-control-label::before { background-color: var(--pm-primary); border-color: var(--pm-primary); }
+body .select2-container--default .select2-selection--single, body .select2-container--default .select2-selection--multiple { background: var(--pm-surface); border-color: var(--pm-field); }
+body .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--pm-primary); color: var(--pm-on-primary); }
+
+/* ---- Botones, insignias, paginación ---------------------------------------------------------------------------- */
+body .btn-primary, body .btn-info, body .bg-primary, body .bg-info { background-color: var(--pm-primary); border-color: var(--pm-primary); color: var(--pm-on-primary); }
+body .btn-primary:hover, body .btn-primary:focus, body .btn-info:hover, body .btn-info:focus { background-color: var(--pm-primary-hover); border-color: var(--pm-primary-hover); color: var(--pm-on-primary); }
+body .btn-success { background-color: var(--pm-success); border-color: var(--pm-success); color: var(--pm-on-primary); }
+body .btn-success:hover, body .btn-success:focus { filter: brightness(.92); color: var(--pm-on-primary); }
+body .btn-danger { background-color: var(--pm-danger); border-color: var(--pm-danger); color: var(--pm-on-primary); }
+body .btn-danger:hover { filter: brightness(.92); color: var(--pm-on-primary); }
+body .btn-warning { background-color: var(--pm-warning); border-color: var(--pm-warning); color: var(--pm-on-primary); }
+body .btn-outline-primary, body .btn-outline-info { color: var(--pm-primary); border-color: var(--pm-primary); background: transparent; }
+body .btn-outline-primary:hover, body .btn-outline-info:hover { background: var(--pm-primary); color: var(--pm-on-primary); }
+body .btn-outline-success { color: var(--pm-success); border-color: var(--pm-success); background: transparent; }
+body .btn-outline-success:hover { background: var(--pm-success); color: var(--pm-on-primary); }
+body .btn-outline-danger { color: var(--pm-danger); border-color: var(--pm-danger); background: transparent; }
+body .btn-outline-danger:hover { background: var(--pm-danger); color: var(--pm-on-primary); }
+body .btn-outline-secondary, body .btn-default, body .btn-secondary { color: var(--pm-secondary); border-color: var(--pm-field); background: transparent; }
+body .btn-outline-secondary:hover, body .btn-default:hover, body .btn-secondary:hover { background: var(--pm-primary-soft); color: var(--pm-primary); border-color: var(--pm-primary); }
+body .btn:focus, body .btn.focus { box-shadow: 0 0 0 .2rem var(--pm-primary-soft); }
+body .text-primary { color: var(--pm-primary) !important; }
+body .badge-primary, body .badge-info { background: var(--pm-primary-soft); color: var(--pm-primary); }
+body .badge-success { background: var(--pm-success-soft); color: var(--pm-ok-text); }
+body .badge-warning { background: var(--pm-warning-soft); color: var(--pm-warn-text); }
+body .badge-danger { background: var(--pm-danger-soft); color: var(--pm-bad-text); }
+body .badge-secondary, body .badge-light { background: var(--pm-field-disabled); color: var(--pm-secondary); }
+body .page-link { color: var(--pm-primary); background: var(--pm-surface); border-color: var(--pm-border); }
+body .page-item.active .page-link { background: var(--pm-primary); border-color: var(--pm-primary); color: var(--pm-on-primary); }
+body .nav-pills .nav-link.active, body .nav-pills .show > .nav-link { background: var(--pm-primary); color: var(--pm-on-primary); }
+body .nav-tabs .nav-link.active { color: var(--pm-primary); border-bottom-color: var(--pm-primary); background: var(--pm-surface); }
+
+/* ---- Avisos y errores ------------------------------------------------------------------------------------------ */
+body .alert-success, body .messagelist .success { background: var(--pm-success-soft); color: var(--pm-ok-text); border-color: var(--pm-success); }
+body .alert-warning, body .messagelist .warning { background: var(--pm-warning-soft); color: var(--pm-warn-text); border-color: var(--pm-warning); }
+body .alert-danger, body .alert-error, body .messagelist .error, body .errornote { background: var(--pm-danger-soft); color: var(--pm-bad-text); border-color: var(--pm-danger); }
+body .alert-info, body .messagelist .info { background: var(--pm-primary-soft); color: var(--pm-primary); border-color: var(--pm-primary); }
+body .errorlist li, body .invalid-feedback { color: var(--pm-bad-text); }
+
+/* ---- Inicio de sesión ------------------------------------------------------------------------------------------ */
+body.login-page .login-logo a, body.login-page .login-box-msg { color: var(--pm-text); }
+body.login-page .card { background: var(--pm-surface); }

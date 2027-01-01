@@ -1,13 +1,18 @@
 from django.contrib import admin, messages
+import json
 from datetime import date, timedelta
 
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.html import format_html
 
 from .csv_export import generar_csv
 from .docx_export import generar_docx
+from .epub_import import convertir as convertir_epub
 from .models import MESES, ParteVyMC, SemanaVyMC
 
 # Estructura habitual del programa: (numero, seccion, titulo, minutos, asignada)
@@ -103,6 +108,7 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
         return [
             path('exportar-mes/', self.admin_site.admin_view(self.word_mes_view), name='vymc_semanavymc_word_mes'),
             path('<int:pk>/word/', self.admin_site.admin_view(self.word_view), name='vymc_semanavymc_word'),
+            path('importar-epub/', self.admin_site.admin_view(self.importar_epub_view), name='vymc_semanavymc_importar_epub'),
             path('exportar-mes-csv/', self.admin_site.admin_view(self.csv_mes_view), name='vymc_semanavymc_csv_mes'),
             path('<int:pk>/csv/', self.admin_site.admin_view(self.csv_view), name='vymc_semanavymc_csv'),
         ] + super().get_urls()
@@ -114,6 +120,7 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
             'word_mes': {
                 'url': reverse('admin:vymc_semanavymc_word_mes'),
                 'url_csv': reverse('admin:vymc_semanavymc_csv_mes'),
+                'url_importar_epub': reverse('admin:vymc_semanavymc_importar_epub'),
                 'meses': list(enumerate(MESES, start=1)),
                 'anios': range(hoy.year - 1, hoy.year + 3),
                 'mes': hoy.month, 'anio': hoy.year,
@@ -150,6 +157,59 @@ class SemanaVyMCAdmin(admin.ModelAdmin):
         if r is None:
             return redirect('admin:vymc_semanavymc_changelist')
         return self._respuesta_csv(r[0], nombre=r[1])
+
+    # --- Importar el programa desde la guía de actividades (EPUB): subir -> vista previa -> confirmar ---------------------
+    def importar_epub_view(self, request):
+        """Lee el EPUB, muestra qué se crearía/completaría (simulación) y, al confirmar, lo aplica.
+
+        Mismas reglas que /api/vymc/importar/: solo programa (sin personas), crea lo que falta y rellena campos vacíos;
+        nunca cambia un título o dato ya cargado (lo que difiere solo se informa). Todo en una transacción.
+        """
+        if not (self.has_add_permission(request) and self.has_change_permission(request)):
+            raise PermissionDenied
+        from api.vymc_import import ImportSerializer, Resolver, importar_semanas  # import tardío: api depende de vymc
+
+        lista = reverse('admin:vymc_semanavymc_changelist')
+        ctx = {**self.admin_site.each_context(request), 'opts': self.model._meta, 'title': 'Importar programa desde EPUB',
+               'lista_url': lista}
+
+        def correr(datos, aplicar):
+            ser = ImportSerializer(data={'semanas': datos['semanas']})
+            ser.is_valid(raise_exception=True)
+            with transaction.atomic():
+                resultado = importar_semanas(ser.validated_data['semanas'], Resolver({}, False, False))
+                if not aplicar:
+                    transaction.set_rollback(True)
+            return resultado
+
+        try:
+            if request.method == 'POST' and request.POST.get('confirmar'):
+                datos = json.loads(request.POST.get('datos', ''))
+                resultado = correr(datos, aplicar=True)
+                n = lambda a: sum(1 for r in resultado if r['accion'] == a)
+                messages.success(request, f'Programa importado: {n("creada")} semanas creadas, {n("completada")} completadas, '
+                                          f'{n("sin_cambios")} sin cambios.')
+                return redirect(lista)
+            if request.method == 'POST' and request.FILES.get('epub'):
+                archivo = request.FILES['epub']
+                anio = request.POST.get('anio', '').strip()
+                datos, avisos = convertir_epub(archivo, int(anio) if anio.isdigit() else None, nombre=archivo.name)
+                resultado = correr(datos, aplicar=False)
+                por_fecha = {s['fecha_inicio']: s for s in datos['semanas']}
+                ctx.update(
+                    vista_previa=[{'datos': por_fecha[r['fecha_inicio']], **r} for r in resultado],
+                    avisos=avisos, archivo=archivo.name,
+                    datos_json=json.dumps(datos, ensure_ascii=False),
+                    hay_cambios=any(r['accion'] in ('creada', 'completada') for r in resultado),
+                    con_diferencias=sum(1 for r in resultado if r['difiere']))
+        except json.JSONDecodeError:
+            messages.error(request, 'Los datos de la vista previa no son válidos. Sube el EPUB otra vez.')
+        except ValueError as e:  # EPUB que no es la guía, año ilegible, etc. (los errores de validación del API son otra clase)
+            messages.error(request, str(e))
+        except Exception as e:  # noqa: BLE001 -- ValidationError de DRF u otro fallo al aplicar: no se guardó nada
+            detalle = getattr(e, 'detail', None) or str(e)
+            messages.error(request, f'No se importó nada: {detalle}')
+        return TemplateResponse(request, 'admin/vymc/semanavymc/importar_epub.html', ctx)
 
     def csv_view(self, request, pk):
         return self._respuesta_csv([self.get_object(request, str(pk))])

@@ -37,7 +37,7 @@ ENV/
 *.pyc
 media/
 staticfiles/
-static/
+/static/
 
 # Django migrations (optional — usually keep them!)
 # */migrations/*
