@@ -93,23 +93,24 @@ def convertir(texto, con_asignaciones=False):
         nombre = resto[-1]
         desc = ' '.join(resto[4:-2]).strip() if FECHA.match(resto[-2]) else ' '.join(resto[4:-1]).strip()
         desc = desc.rstrip('.')
-        if numero == 8:
-            s['conductor_estudio'] = nombre
+        if sin_tildes(titulo).startswith('estudio biblico de la congregacion'):
+            s['conductor_estudio'] = nombre  # suele ser la parte 8, pero es la 9 en semanas con 4 partes de «Seamos mejores maestros»
             continue
-        if numero in (4, 5, 6):
+        asignada = numero == 3 or (seccion == 'maestros' and 'presidente de la reunion' not in sin_tildes(desc))
+        if seccion == 'maestros':
             sep = ' ' if titulo.endswith(('?', '!', '.')) else '. '
             titulo = f'{titulo}{sep}{desc}' if desc else titulo
         elif numero == 2 and not titulo.endswith('.'):
             titulo += '.'
-        parte = {'numero': numero, 'seccion': seccion, 'titulo': titulo, 'minutos': minutos, 'asignada': 3 <= numero <= 6}
-        if 3 <= numero <= 6 and not con_asignaciones:
+        parte = {'numero': numero, 'seccion': seccion, 'titulo': titulo, 'minutos': minutos, 'asignada': asignada}
+        if asignada and not con_asignaciones:
             omitidos += 1
-        elif 3 <= numero <= 6:
+        elif asignada:
             persona, _, ayudante = (x.strip() for x in nombre.partition(' / '))
             s['asignaciones'].append({'fecha': dmy(resto[-2]).isoformat() if FECHA.match(resto[-2]) else reunion.isoformat(),
                                       'numero': numero, 'sala': 1, 'tipo': tipo_de(resto[2], bool(ayudante), avisos, ref),
                                       'persona': persona, 'ayudante': ayudante or None})
-        elif numero in (1, 2, 7):
+        else:
             parte['persona'] = nombre
         s['partes'].append(parte)
     out = []
